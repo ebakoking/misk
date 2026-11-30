@@ -72,13 +72,9 @@ vec3 tema(vec2 uv, vec3 A, vec3 B, vec3 C, sampler2D tex, float varMi, float tex
 void main() {
   vec3 eski = tema(vUv, uA0, uB0, uC0, uTex0, uVar0, uTexOran0);
   vec3 yeni = tema(vUv, uA1, uB1, uC1, uTex1, uVar1, uTexOran1);
-  // mürekkep gibi yayılan geçiş: merkezden, gürültülü kenarla
-  vec2 p = (vUv - .5) * vec2(uOran, 1.);
-  float yay = length(p) * .9 + fbm(vUv * 5. + uT * .1) * .35;
-  float g = smoothstep(yay - .08, yay + .08, uGecis * 1.6);
-  float kenar = smoothstep(.0, .08, abs(uGecis * 1.6 - yay)) ;
+  // tek, yumuşak geçiş: eski dünya yenisine sakin bir şekilde karışır (sıçrama, ara renk yok)
+  float g = smoothstep(0., 1., uGecis);
   vec3 col = mix(eski, yeni, g);
-  col += uC1 * (1. - kenar) * .25 * step(.001, uGecis) * step(uGecis, .999);
   // arka planda yükselen yoğun duman: kıvrılan ince teller + yumuşak sis perdesi
   {
     vec2 sp = (vUv - .5) * vec2(uOran, 1.);
@@ -94,7 +90,7 @@ void main() {
     float sis = smoothstep(.3, .9, fbm(sp * .9 + vec2(t * .015, -t * .03)));
     // yukarıda ve kasenin arkasında daha yoğun, altta seyrek
     float yer = smoothstep(-.45, .25, sp.y) * (.55 + .45 * exp(-sp.x * sp.x * 1.5));
-    vec3 dumanRenk = mix(vec3(.78, .76, .74), uC1 + .35, .25);
+    vec3 dumanRenk = mix(vec3(.78, .76, .74), mix(uC0, uC1, g) + .35, .25);
     float dYog = (tel * .42 + ince * .14 + sis * .2) * yer;
     col = mix(col, dumanRenk * (.55 + .45 * d2), clamp(dYog, 0., .55));
   }
@@ -160,24 +156,14 @@ export default function IpekArkaPlan() {
     }
   }, [])
 
-  // konsept değişince: mevcut "yeni" -> "eski", hedef -> "yeni", geçişi baştan başlat
+  // konsept değişince: hedef görsel yüklenene kadar beklenir; sonra tek seferde yumuşak geçiş.
+  // Geçiş sürerken yeni bir değişiklik gelirse ekranda o an baskın olan dünya "eski" kabul edilir (sıçrama olmaz).
+  const bekleyen = useRef(null)
   const onceki = useRef(anahtar)
   useEffect(() => {
-    if (onceki.current === anahtar) return
-    onceki.current = anahtar
-    const u = uniforms
-    u.uA0.value.copy(u.uA1.value); u.uB0.value.copy(u.uB1.value); u.uC0.value.copy(u.uC1.value)
-    u.uTex0.value = u.uTex1.value; u.uVar0.value = u.uVar1.value; u.uTexOran0.value = u.uTexOran1.value
-    const t = temaBul(adim, konsept)
-    const L = THREE.LinearSRGBColorSpace
-    u.uA1.value.setStyle(t.a, L); u.uB1.value.setStyle(t.b, L); u.uC1.value.setStyle(t.c, L)
-    const tex = gorselYukle(t.gorsel)
-    u.uTex1.value = tex ?? bos
-    u.uVar1.value = 0
-    u.uGecis.value = 0
-  }, [anahtar, uniforms])
-
-  useEffect(() => {
+    // bütün koleksiyonların fon görselleri baştan yüklenir: geçişte boş/palet karesi görünmez
+    KONSEPTLER.forEach((k) => gorselYukle(k.tema?.gorsel))
+    gorselYukle(ATOLYE.gorsel)
     const t = temaBul(adim, konsept)
     const tex = gorselYukle(t.gorsel)
     if (tex) uniforms.uTex1.value = tex
@@ -185,6 +171,25 @@ export default function IpekArkaPlan() {
     window.addEventListener('pointermove', hareket)
     return () => window.removeEventListener('pointermove', hareket)
   }, [])
+  useEffect(() => {
+    if (onceki.current === anahtar) return
+    onceki.current = anahtar
+    bekleyen.current = temaBul(adim, konsept)
+  }, [anahtar])
+  const gecisBaslat = (t) => {
+    const u = uniforms
+    if (u.uGecis.value >= 0.5) {
+      u.uA0.value.copy(u.uA1.value); u.uB0.value.copy(u.uB1.value); u.uC0.value.copy(u.uC1.value)
+      u.uTex0.value = u.uTex1.value; u.uVar0.value = u.uVar1.value; u.uTexOran0.value = u.uTexOran1.value
+    }
+    const L = THREE.LinearSRGBColorSpace
+    u.uA1.value.setStyle(t.a, L); u.uB1.value.setStyle(t.b, L); u.uC1.value.setStyle(t.c, L)
+    const tex = gorselYukle(t.gorsel)
+    u.uTex1.value = tex ?? bos
+    u.uVar1.value = tex ? 1 : 0
+    if (tex?.image) u.uTexOran1.value = tex.image.width / tex.image.height
+    u.uGecis.value = 0
+  }
 
   useFrame(({ clock }, dt) => {
     const u = uniforms
@@ -192,7 +197,13 @@ export default function IpekArkaPlan() {
     u.uOran.value = size.width / size.height
     fare.current.lerp(hedefFare.current, 1 - Math.exp(-dt * 3))
     u.uFare.value.copy(fare.current)
-    u.uGecis.value = Math.min(1, u.uGecis.value + dt * 0.75)
+    // bekleyen tema görseli hazırsa geçişi başlat
+    const b = bekleyen.current
+    if (b) {
+      const tx = gorselYukle(b.gorsel)
+      if (!tx || tx.userData.hazir) { bekleyen.current = null; gecisBaslat(b) }
+    }
+    u.uGecis.value = Math.min(1, u.uGecis.value + dt * 1.1)
     // mum yanarken hâle; kase panelin yanına kaydığında hâle de onunla gider
     const ad = useStudio.getState().adim
     u.uSade.value = THREE.MathUtils.damp(u.uSade.value, ad === 'sepet' ? 1 : 0, 2.2, dt)

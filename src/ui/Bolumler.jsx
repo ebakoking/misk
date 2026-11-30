@@ -59,7 +59,7 @@ function KonseptBolumu() {
           <p className="konsept-aciklama">{k.hikaye}</p>
           <div className="eylemler">
             <button className="dugme birincil" onClick={special}>
-              Bu Special'ı seç <span className="fiyat-etiket">{TL(editorFiyati(5))}</span>
+              Bu Special'ı seç
               <small>Hazır kase · notunu ekle, sepete gönder</small>
             </button>
             <button className="dugme cerceve" onClick={kendim}>
