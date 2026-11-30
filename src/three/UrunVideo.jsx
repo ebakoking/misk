@@ -75,14 +75,20 @@ vec3 vid(vec2 b){ return pow(texture2D(uVid, b).rgb, vec3(2.2)); }
 vec3 son(vec2 b){ return texture2D(uSonukB, b).rgb; }
 float elips(vec2 p, vec4 a){ vec2 d = (p - a.xy) / a.zw; return smoothstep(1., .5, length(d)); }
 void main(){
-  float y = uYanik * uVidVar * uSaydam;
-  if (y < .001) discard;
-  vec2 p = vec2(vUv.x, 1. - vUv.y);
+  float y = uVidVar * uSaydam;
+  if (uYanik * y < .001) discard;
+  vec2 p0 = vec2(vUv.x, 1. - vUv.y);
+  // tutuşma / sönme: alev fitilin ucundan büyür ve oraya doğru küçülür
+  float b0 = length((p0 - (uF0 + uK0)) * vec2(1.6, 1.)), b1 = length((p0 - (uF1 + uK1)) * vec2(1.6, 1.));
+  vec2 uc = (b0 <= b1 ? uF0 + uK0 : uF1 + uK1) - vec2(0., .012);
+  float buyu = smoothstep(0., 1., uYanik);
+  vec2 p = uc + (p0 - uc) / vec2(mix(.55, 1., buyu), max(buyu, .06));
+  vec2 uvp = vec2(p.x, 1. - p.y);
   float w0 = elips(p - uK0, uA0), w1 = elips(p - uK1, uA1);
   float alan = max(w0, w1);
   if (alan < .001) discard;
   vec2 kay = w0 >= w1 ? uK0 : uK1;
-  vec2 kb = bolgeUv(vUv - vec2(kay.x, -kay.y));
+  vec2 kb = bolgeUv(uvp - vec2(kay.x, -kay.y));
   if (icinde(kb) < .5) discard;
   vec3 v = vid(kb), s = son(kb);
   vec3 alev = max(v - s, vec3(0.));
@@ -93,7 +99,32 @@ void main(){
   float lv = dot(v, vec3(.2126, .7152, .0722));
   float cek = smoothstep(.75, .9, lv) * govde;
   float tit = 1. + .05 * sin(uZaman * 9.1) + .03 * sin(uZaman * 15.7 + 1.3);
-  gl_FragColor = vec4((alev + v * cek * .25) * alan * y * tit, 1.);
+  // tutuşurken kısa bir parlama
+  float parla = 1. + .5 * smoothstep(.15, .45, uYanik) * smoothstep(.95, .55, uYanik);
+  gl_FragColor = vec4((alev + v * cek * .25) * alan * y * smoothstep(0., .25, uYanik) * tit * parla, 1.);
+}`
+
+// sönünce fitilden yükselen ince duman (birkaç saniye), normal karışım
+const fsDuman = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform float uDuman, uZaman, uSaydam;
+uniform vec2 uF0, uF1, uK0, uK1;
+float tel(vec2 p, vec2 uc, float t, float tohum) {
+  float yuk = uc.y - p.y;                        // fitilden yukarı (sol-üst kökende y küçülür)
+  if (yuk < 0. || yuk > .28) return 0.;
+  float s = yuk / .28;
+  float x = uc.x + sin(yuk * 38. - t * 2.6 + tohum) * .006 * (.3 + s) + sin(yuk * 13. + tohum * 2.) * .01 * s;
+  float gen = .0018 + .012 * s;
+  return smoothstep(gen, 0., abs(p.x - x)) * smoothstep(0., .03, yuk) * (1. - s);
+}
+void main(){
+  if (uDuman < .002) discard;
+  vec2 p = vec2(vUv.x, 1. - vUv.y);
+  float d = tel(p, uF0 + uK0 - vec2(0., .012), uZaman, 0.) + tel(p, uF1 + uK1 - vec2(0., .012), uZaman, 2.3);
+  float a = clamp(d, 0., 1.) * uDuman * .55 * uSaydam;
+  if (a < .003) discard;
+  gl_FragColor = vec4(vec3(.86, .84, .82), a);
 }`
 
 let paylasilan = null
@@ -369,10 +400,11 @@ export default function UrunVideo({ yanik = false, saydam = 1, faz = 0, kare = n
   // ilk gösterimde GPU'ya yükleme takılması olmasın
   useEffect(() => { [sonukB, kareTex, maske].forEach((t) => gl.initTexture(t)) }, [sonukB, kareTex, maske, gl])
   const vid = useMemo(urunVideo, [])
+  const oncekiYanik = useRef(yanik)
   const ref = useRef()
   const u = useMemo(() => ({
     uVid: { value: bos }, uSonukB: { value: sonukB }, uKare: { value: kareTex }, uMaske: { value: maske },
-    uYanik: { value: yanik ? 1 : 0 }, uSaydam: { value: saydam }, uVidVar: { value: 0 }, uParlak: { value: 0 }, uZaman: { value: 0 },
+    uYanik: { value: yanik ? 1 : 0 }, uSaydam: { value: saydam }, uVidVar: { value: 0 }, uParlak: { value: 0 }, uZaman: { value: 0 }, uDuman: { value: 0 },
     uBolge: { value: new THREE.Vector4(...URUN.bolge) },
     uA0: { value: new THREE.Vector4(...URUN.alevler[0]) }, uA1: { value: new THREE.Vector4(...URUN.alevler[1]) },
     uF0: { value: new THREE.Vector2(...URUN.fitiller[0]) }, uF1: { value: new THREE.Vector2(...URUN.fitiller[1]) },
@@ -387,7 +419,11 @@ export default function UrunVideo({ yanik = false, saydam = 1, faz = 0, kare = n
     const yan = u.uYanik.value > 0.002 || yanik
     u.uVid.value = yan ? vid : bos
     u.uVidVar.value = yan && v.readyState >= 2 ? 1 : 0
-    u.uYanik.value = THREE.MathUtils.damp(u.uYanik.value, yanik ? 1 : 0, yanik ? 1.8 : 7, dt)
+    // söndüğü an duman başlar ve birkaç saniyede kaybolur
+    if (oncekiYanik.current && !yanik && u.uYanik.value > 0.5) u.uDuman.value = 1
+    oncekiYanik.current = yanik
+    u.uDuman.value = Math.max(0, u.uDuman.value - dt / 3.2)
+    u.uYanik.value = THREE.MathUtils.damp(u.uYanik.value, yanik ? 1 : 0, yanik ? 1.4 : 4.5, dt)
     u.uSaydam.value = THREE.MathUtils.damp(u.uSaydam.value, saydam, 5, dt)
     u.uParlak.value = THREE.MathUtils.damp(u.uParlak.value, parlak ? 1 : 0, 3, dt)
     const w = GENISLIK / URUN.gen, h = w / URUN.oran
@@ -421,6 +457,10 @@ export default function UrunVideo({ yanik = false, saydam = 1, faz = 0, kare = n
         <mesh renderOrder={400}>
           <planeGeometry args={[1, 1]} />
           <shaderMaterial vertexShader={vs} fragmentShader={fsAlev} uniforms={u} transparent depthWrite={false} depthTest={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </mesh>
+        <mesh renderOrder={401}>
+          <planeGeometry args={[1, 1]} />
+          <shaderMaterial vertexShader={vs} fragmentShader={fsDuman} uniforms={u} transparent depthWrite={false} depthTest={false} toneMapped={false} />
         </mesh>
       </group>
     </group>

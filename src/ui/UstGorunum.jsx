@@ -4,42 +4,84 @@ import { FIGUR_ADLARI } from '../data'
 import { URUN, yerGecerli, figurGorseli } from '../three/UrunVideo'
 import { yol } from '../yol'
 
-// Mobilde figür yerleştirme: kaseye tam üstten bakış. Fotoğraftaki mum elipsi (eğik görünüm) birim diske açılır,
-// tahtada gerçek kase oranında (196 × 106) bir ovale çizilir. Figürler aynı koordinatlarda tutulur; 3D görünümle birebir.
+// Figür yerleştirme: kaseye tam üstten bakış (gerçek fotoğraf). Konumlar 3D görünümdekiyle aynı koordinatta tutulur.
+// Eşleme iki fitilin oluşturduğu orta çizgiye dayanır: fitiller üstten bakışta tam orta eksende ve simetriktir.
 const EN = 16 / 9
-const M = URUN.mum
-const T = (-M.aci * Math.PI) / 180
+const [W1, W2] = URUN.fitiller
+const m = (p) => [p[0] * EN, p[1]]
+const C = [(m(W1)[0] + m(W2)[0]) / 2, (m(W1)[1] + m(W2)[1]) / 2]
+const dx = m(W2)[0] - m(W1)[0], dy = m(W2)[1] - m(W1)[1], dl = Math.hypot(dx, dy)
+const D = [dx / dl, dy / dl], N = [-dy / dl, dx / dl]
+const YARI_U = URUN.mum.a * EN // mum yüzeyinin yarı boyu (orta eksen boyunca)
+const YARI_K = URUN.mum.b // yarı eni
+const FITIL_S = dl / 2 / YARI_U // fitillerin eksendeki yeri (birim)
 
-// fotoğraf koordinatı (sol-üst uv) → birim disk (u, v)
-function diske(px, py) {
-  const dx = (px - M.cx) * EN, dy = py - M.cy
-  const x = dx * Math.cos(T) - dy * Math.sin(T), y = dx * Math.sin(T) + dy * Math.cos(T)
-  return [x / (M.a * EN), y / M.b]
+// Üstten fotoğrafta mum yüzeyi ve fitillerin yeri (yüzde); görsel değişirse yalnız burası güncellenir
+export const TAHTA = { gorsel: '/ust/kase_ust.png', kenar: '/ust/kase_ust_kenar.png', oran: 1400 / 716, mx: 49.7, my: 48.2, rx: 44.8, ry: 41.8, fitil: 0.435 }
+const OLCEK = TAHTA.fitil / FITIL_S // fitiller fotoğraftaki fitillerin tam üstüne gelsin
+
+// fotoğraf (3D) koordinatı → birim tahta (s: uzun eksen, t: kısa eksen)
+function tahtaya(px, py) {
+  const q = [px * EN - C[0], py - C[1]]
+  return [(q[0] * D[0] + q[1] * D[1]) / YARI_U * OLCEK, (q[0] * N[0] + q[1] * N[1]) / YARI_K]
 }
-// birim disk → fotoğraf koordinatı
-function fotoya(u, v) {
-  const x = u * M.a * EN, y = v * M.b
-  const dx = x * Math.cos(T) + y * Math.sin(T), dy = -x * Math.sin(T) + y * Math.cos(T)
-  return [M.cx + dx / EN, M.cy + dy]
+// birim tahta → fotoğraf (3D) koordinatı
+function fotoya(s, t) {
+  const a = s / OLCEK * YARI_U, b = t * YARI_K
+  return [(C[0] + a * D[0] + b * N[0]) / EN, C[1] + a * D[1] + b * N[1]]
 }
-const MUM = 0.84 // mum yüzeyinin kasenin iç ovaline oranı (kenar payı)
+const yuzde = (s, t) => ({ left: `${TAHTA.mx + s * TAHTA.rx}%`, top: `${TAHTA.my + t * TAHTA.ry}%` })
+
+// dokunulan yere en yakın uygun nokta: mumun içinde, fitillerden ve diğer figürlerden uzak
+// tahtada görünen ölçüyle (genişliğin yüzdesi) uzaklık: fitil ve figürler birbirine görsel olarak da değmesin
+const ORAN_HW = 716 / 1400
+const yuzdeUzaklik = (a1, b1, a2, b2) => Math.hypot((a1 - a2) * TAHTA.rx, (b1 - b2) * TAHTA.ry * ORAN_HW)
+function tahtadaUygun(liste, a, b, haric) {
+  if (Math.hypot(a / 0.84, b / 0.8) > 1) return false // mum kenarına fazla yaklaşma
+  if (yuzdeUzaklik(a, b, -TAHTA.fitil, 0) < 10.5 || yuzdeUzaklik(a, b, TAHTA.fitil, 0) < 10.5) return false
+  for (const f of liste) {
+    if (f.uid === haric) continue
+    const [fa, fb] = tahtaya(f.x, f.z)
+    if (yuzdeUzaklik(a, b, fa, fb) < 12.5) return false
+  }
+  return true
+}
+function enYakinUygun(liste, s, t, haric) {
+  const dene = (a, b) => { const [px, py] = fotoya(a, b); return tahtadaUygun(liste, a, b, haric) && yerGecerli(liste, px, py, haric) ? [px, py] : null }
+  // önce mumun içine çek
+  const r = Math.hypot(s, t / 1)
+  if (r > 0.9) { s *= 0.9 / r; t *= 0.9 / r }
+  const ilk = dene(s, t)
+  if (ilk) return ilk
+  for (let yar = 0.04; yar <= 1.2; yar += 0.04) {
+    let en = null, enD = Infinity
+    for (let k = 0; k < 24; k++) {
+      const aci = (k / 24) * Math.PI * 2
+      const a = s + Math.cos(aci) * yar, b = t + Math.sin(aci) * yar
+      const p = dene(a, b)
+      if (p) { const d = Math.hypot(a - s, b - t); if (d < enD) { enD = d; en = p } }
+    }
+    if (en) return en
+  }
+  return null
+}
 
 export default function UstGorunum() {
   const s = useStudio()
   const alan = useRef(null)
   const surukle = useRef(null)
 
-  const konumdan = (e) => {
+  const birimden = (e) => {
     const r = alan.current.getBoundingClientRect()
-    const u = ((e.clientX - r.left) / r.width * 2 - 1) / MUM
-    const v = ((e.clientY - r.top) / r.height * 2 - 1) / MUM
-    return fotoya(u, v)
+    const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.height) * 100
+    return [(x - TAHTA.mx) / TAHTA.rx, (y - TAHTA.my) / TAHTA.ry]
   }
   const bas = (e) => {
     const st = useStudio.getState()
-    const [px, py] = konumdan(e)
-    if (st.elde) { if (yerGecerli(st.figurler, px, py)) st.figurKoy(px, py); return }
-    st.figurSec(null)
+    if (!st.elde) { st.figurSec(null); return }
+    const [a, b] = birimden(e)
+    const p = enYakinUygun(st.figurler, a, b)
+    if (p) st.figurKoy(p[0], p[1])
   }
   const tut = (e, f) => {
     e.stopPropagation()
@@ -50,23 +92,23 @@ export default function UstGorunum() {
   const tasi = (e) => {
     if (!surukle.current) return
     const st = useStudio.getState()
-    const [px, py] = konumdan(e)
-    if (yerGecerli(st.figurler, px, py, surukle.current)) st.figurTasi(surukle.current, px, py)
+    const [a, b] = birimden(e)
+    const p = enYakinUygun(st.figurler, a, b, surukle.current)
+    if (p) st.figurTasi(surukle.current, p[0], p[1])
   }
   const birak = () => { surukle.current = null }
 
-  const nokta = (px, py) => {
-    const [u, v] = diske(px, py)
-    return { left: `${50 + u * MUM * 50}%`, top: `${50 + v * MUM * 50}%` }
-  }
   return (
     <div className="ust-gorunum" aria-label="Kaseye üstten bakış: figürleri yerleştir">
-      <div className="ust-kase" style={{ '--kase': s.kaseRengi }}>
-        <div className="ust-mum" ref={alan} onPointerDown={bas} onPointerMove={tasi} onPointerUp={birak} onPointerCancel={birak}>
-          {URUN.fitiller.map(([fx, fy], i) => <i key={i} className="ust-fitil" style={nokta(fx, fy)} />)}
-          {s.figurler.map((f) => (
+      <div className="ust-kase" ref={alan} style={{ '--kase': s.kaseRengi, '--kenar-maske': `url(${yol(TAHTA.kenar)})`, '--ust-oran': TAHTA.oran }}
+        onPointerDown={bas} onPointerMove={tasi} onPointerUp={birak} onPointerCancel={birak}>
+        <img className="ust-foto" src={yol(TAHTA.gorsel)} alt="" draggable={false} />
+        <div className="ust-ton" aria-hidden />
+        {s.figurler.map((f) => {
+          const [a, b] = tahtaya(f.x, f.z)
+          return (
             <div key={f.uid} role="button" tabIndex={0} aria-label={FIGUR_ADLARI[f.id]}
-              className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={nokta(f.x, f.z)}
+              className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={yuzde(a, b)}
               onPointerDown={(e) => tut(e, f)} onPointerMove={tasi} onPointerUp={birak}>
               <img src={yol(figurGorseli(f.id))} alt="" draggable={false} />
               {s.secili === f.uid && (
@@ -74,10 +116,10 @@ export default function UstGorunum() {
                   onClick={(e) => { e.stopPropagation(); useStudio.getState().figurSil(f.uid) }}>✕</button>
               )}
             </div>
-          ))}
-        </div>
+          )
+        })}
       </div>
-      <p className="ust-ipucu">{s.elde ? `${FIGUR_ADLARI[s.elde]}: mumda bir yere dokun` : s.figurler.length ? 'Taşımak için figürü sürükle' : 'Aşağıdan bir figür seç'}</p>
+      <p className="ust-ipucu">{s.elde ? `${FIGUR_ADLARI[s.elde]}: mumda istediğin yere dokun, en uygun yere oturur` : s.figurler.length ? 'Taşımak için figürü sürükle' : 'Bir figür seç'}</p>
     </div>
   )
 }

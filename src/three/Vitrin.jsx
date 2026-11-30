@@ -30,6 +30,7 @@ function SpecialKase({ k, i, kayma, onSec }) {
   const [gorunur, setGorunur] = useState(false)
   const [merkez, setMerkez] = useState(false)
   const [yerlesti, setYerlesti] = useState(false)
+  const { size } = useThree()
   const hal = useRef({ merkezSure: 0, onceD: null, hiz: 0, yatis: 0, yatisH: 0, don: 0, donH: 0, pop: 0, popH: 0, merkezOnce: false })
   useFrame(({ clock, pointer }, dt0) => {
     if (!grup.current) return
@@ -45,7 +46,7 @@ function SpecialKase({ k, i, kayma, onSec }) {
     if (gor !== gorunur) setGorunur(gor)
     grup.current.visible = gor
     grup.current.position.set(
-      Math.sign(d) * Math.pow(ad, 0.85) * ARALIK,
+      Math.sign(d) * Math.pow(ad, 0.85) * (size.width / size.height < 1 ? 0.165 : ARALIK),
       0.0 + Math.sin(t * 0.9 + faz) * 0.005 - ad * 0.016 + Math.min(Math.abs(h.hiz) * 0.006, 0.02),
       -ad * 0.17 - Math.min(Math.abs(h.hiz) * 0.01, 0.03),
     )
@@ -58,7 +59,9 @@ function SpecialKase({ k, i, kayma, onSec }) {
     if (mz && !h.merkezOnce) h.popH += 0.9
     h.merkezOnce = mz
     h.popH += (-h.pop * 70 - h.popH * 8) * dt; h.pop += h.popH * dt
-    const s = THREE.MathUtils.lerp(1, 0.62, Math.min(ad, 1.5) / 1.5) * (1 + h.pop * 0.07)
+    // telefonda ortadaki kase biraz küçülür, öncekiyle sonraki kenarlardan görünür
+    const dar = size.width / size.height < 1
+    const s = THREE.MathUtils.lerp(dar ? 0.8 : 1, dar ? 0.5 : 0.62, Math.min(ad, 1.5) / 1.5) * (1 + h.pop * 0.07)
     grup.current.scale.setScalar(s)
     if (don.current) {
       const yakin = Math.max(0, 1 - ad)

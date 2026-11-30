@@ -564,7 +564,7 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
 }
 .figur-sil { display: none !important; }
 @media (max-width: 760px) {
-  .ust-gorunum { display: grid; justify-items: center; gap: 8px; position: absolute; left: 12px; right: 12px; top: 120px; z-index: 2; pointer-events: auto; }
+  .ust-gorunum { display: grid; justify-items: center; gap: 8px; position: absolute; left: 12px; right: 12px; top: 138px; z-index: 2; pointer-events: auto; }
   .ust-kase { position: relative; width: min(100%, calc((100svh - 46svh - 175px) * 1.85)); aspect-ratio: 196 / 106; border-radius: 50%;
     background: radial-gradient(ellipse at 35% 28%, color-mix(in srgb, var(--kase) 70%, #fff) 0%, var(--kase) 45%, color-mix(in srgb, var(--kase) 70%, #000) 100%);
     box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -3px 6px rgba(0,0,0,.25); display: grid; place-items: center; }
@@ -575,7 +575,7 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
     background-image: radial-gradient(rgba(120,90,50,.5) 1px, transparent 1.2px); background-size: 6px 6px; }
   .ust-fitil { position: absolute; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #5a3418 0 18%, rgba(240,228,205,.9) 20%, rgba(230,214,186,.6) 55%, transparent 70%); }
-  .ust-figur { position: absolute; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: none; touch-action: none; }
+  .ust-figur { position: absolute; width: 13%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: none; touch-action: none; }
   .ust-figur img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(60,35,15,.35)); pointer-events: none; }
   .ust-figur.yatik img { transform: scaleY(.62); }
   .ust-figur.secili::before { content: ''; position: absolute; inset: -6%; border-radius: 50%; border: 2px solid #d9b47a; box-shadow: 0 0 0 3px rgba(217,180,122,.25); }
@@ -617,10 +617,16 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
     background-image: radial-gradient(rgba(120,90,50,.5) 1px, transparent 1.2px); background-size: 6px 6px; }
 .ust-fitil { position: absolute; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #5a3418 0 18%, rgba(240,228,205,.9) 20%, rgba(230,214,186,.6) 55%, transparent 70%); }
-.ust-figur { position: absolute; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: none; touch-action: none; }
+.ust-figur { position: absolute; width: 13%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: none; touch-action: none; }
 .ust-figur img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(60,35,15,.35)); pointer-events: none; }
 .ust-figur.yatik img { transform: scaleY(.62); }
 .ust-figur.secili::before { content: ''; position: absolute; inset: -6%; border-radius: 50%; border: 2px solid #d9b47a; box-shadow: 0 0 0 3px rgba(217,180,122,.25); }
 .ust-sil { position: absolute; top: -4%; right: -4%; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(240,210,160,.7); background: rgba(28,14,10,.88); color: #f6e2bf; font-size: 12px; line-height: 1; z-index: 3; display: grid; place-items: center; }
 .ust-ipucu { font-size: 11px; letter-spacing: .04em; color: rgba(255,255,255,.78); text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 @media (min-width: 761px) { .ust-gorunum .ust-kase { width: min(100%, calc(62vh * 1.85), 900px); } .ust-gorunum .ust-ipucu { font-size: 12.5px; } }
+
+/* üstten bakış: gerçek fotoğraf + kase rengine göre tonlanan kenar */
+.ust-gorunum .ust-kase { position: relative; aspect-ratio: var(--ust-oran, 1.85); border-radius: 0; background: none; box-shadow: none; display: block; touch-action: none; cursor: crosshair; }
+.ust-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; filter: drop-shadow(0 24px 30px rgba(0,0,0,.35)); }
+.ust-ton { position: absolute; inset: 0; pointer-events: none; background: var(--kase); mix-blend-mode: multiply; opacity: .94;
+  -webkit-mask: var(--kenar-maske) center / 100% 100% no-repeat; mask: var(--kenar-maske) center / 100% 100% no-repeat; }

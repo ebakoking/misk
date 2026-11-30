@@ -33,17 +33,30 @@ const KAMERA = {
 
 // not adımında kase sola çekilip biraz küçülür, kart sağında durur: üst üste binmez, denge kurulur
 // gizle: son adımda (kutulu hâl) kase ve figürleri tamamen sahneden çekilir; kutunun arkasında hiçbir şey kıpırdamaz
+// Not adımında kase + kart ikilisi ekranda gerçekten görünen genişliğe sığdırılır (her telefon ve pencere boyunda)
+const notSigdir = { f: 1 }
+function sigdirmaHesapla(camera, size) {
+  const dar = size.width / size.height < 1
+  const uzaklik = camera.position.length()
+  const gorunenEn = 2 * uzaklik * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
+  // panelsiz kalan alan: telefonda tüm genişlik, masaüstünde panelin sağı
+  const bos = dar ? gorunenEn * 0.9 : gorunenEn * 0.6
+  const icerik = dar ? 0.38 : 0.31
+  return THREE.MathUtils.clamp(bos / icerik, 0.45, 1)
+}
+
 function NotDengesi({ not, gizle = false, mobilGizle = false, children }) {
   const ref = useRef()
   const { size } = useThree()
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     const g = ref.current
     if (!g) return
     const dar = size.width / size.height < 1
-    const hx = not ? (dar ? -0.088 : -0.05) : 0
+    const f = (notSigdir.f = THREE.MathUtils.damp(notSigdir.f, sigdirmaHesapla(camera, size), 4, dt))
+    const hx = not ? (dar ? -0.09 : -0.05) * f : 0
     const hy = not ? (dar ? 0.012 : 0.03) : 0.03
     const gizli = gizle || mobilGizle // figür adımında her ekranda üstten bakış tahtası kullanılır
-    const hs = gizli ? 0.0001 : not ? (dar ? 0.95 : 0.8) : 1
+    const hs = gizli ? 0.0001 : not ? (dar ? 0.95 : 0.8) * f : 1
     g.position.x = THREE.MathUtils.damp(g.position.x, hx, 3, dt)
     g.position.y = THREE.MathUtils.damp(g.position.y, hy, 3, dt)
     g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, hs, gizli ? 6 : 3, dt))
@@ -53,8 +66,16 @@ function NotDengesi({ not, gizle = false, mobilGizle = false, children }) {
 }
 function NotKartiYeri({ gorunur }) {
   const { size } = useThree()
+  const ref = useRef()
   const dar = size.width / size.height < 1
-  return <NotKarti gorunur={gorunur} buyuk olcek={dar ? 1.7 : 1.12} position={dar ? [0.088, -0.075, 0.02] : [0.095, -0.012, 0.03]} />
+  useFrame(() => {
+    const g = ref.current
+    if (!g) return
+    const f = notSigdir.f
+    g.position.set((dar ? 0.088 : 0.095) * f, dar ? -0.075 : -0.012, dar ? 0.02 : 0.03)
+    g.scale.setScalar(f)
+  })
+  return <group ref={ref}><NotKarti gorunur={gorunur} buyuk olcek={dar ? 1.7 : 1.12} /></group>
 }
 
 function KameraSurucu() {
