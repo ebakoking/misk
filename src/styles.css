@@ -542,3 +542,15 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
 .cekilis ul { margin: 10px 0 0 16px; display: grid; gap: 6px; line-height: 1.45; color: rgba(20,17,16,.72); }
 .paylas .dugme.birincil { background: #141110; color: #fff; border-color: #141110; text-align: center; }
 .paylas .dugme.cerceve { background: #fff; color: #141110; border-color: rgba(20,17,16,.2); text-align: center; }
+
+/* kart seçimi: eşit sütunlar, eşit kâğıt boyu, aynı hizada adlar */
+.kartlar { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; }
+.kart-secim { min-width: 0; justify-content: flex-start; padding: 8px 5px 9px; gap: 7px; }
+.kart-secim .kagit { width: 100%; height: auto; aspect-ratio: 600 / 840; object-fit: cover; border-radius: 2px; }
+.kart-secim b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.6em; width: 100%; font-size: 10px; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.kart-secim small { display: none; }
+@media (max-width: 760px) {
+  .kartlar { gap: 5px; }
+  .kart-secim { padding: 6px 3px 7px; gap: 6px; }
+  .kart-secim b { font-size: 9.5px; }
+}
