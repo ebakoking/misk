@@ -63,8 +63,28 @@ export function useSayfaKaydir() {
       git(Math.max(0, Math.min(bolumler().length - 1, simdiki() + yon)))
     }
 
+    // dokunmatik/mobil: parmak kalkıp kaydırma durunca sayfa en yakın adıma oturur (iki bölüm arasında kalmaz)
+    let dokunuyor = false, bekle = 0
+    const otur = () => {
+      if (masaustu.matches || dokunuyor || performance.now() < kilit) return
+      if (document.querySelector('.cekmece.acik, .paylas-arka')) return
+      const y = window.scrollY
+      const b = bolumler()[simdiki()]
+      if (b && Math.abs(b.offsetTop - y) > 2) { kilit = performance.now() + 700; window.scrollTo({ top: b.offsetTop, behavior: 'smooth' }) }
+    }
+    const kaydi = () => { clearTimeout(bekle); bekle = setTimeout(otur, 160) }
+    const dBas = () => { dokunuyor = true }
+    const dBit = () => { dokunuyor = false; kaydi() }
+    window.addEventListener('scroll', kaydi, { passive: true })
+    window.addEventListener('touchstart', dBas, { passive: true })
+    window.addEventListener('touchend', dBit, { passive: true })
+    window.addEventListener('touchcancel', dBit, { passive: true })
+
     window.addEventListener('wheel', tekerlek, { passive: false })
     window.addEventListener('keydown', tus)
-    return () => { window.removeEventListener('wheel', tekerlek); window.removeEventListener('keydown', tus); clearTimeout(sifirla) }
+    return () => {
+      window.removeEventListener('wheel', tekerlek); window.removeEventListener('keydown', tus); clearTimeout(sifirla); clearTimeout(bekle)
+      window.removeEventListener('scroll', kaydi); window.removeEventListener('touchstart', dBas); window.removeEventListener('touchend', dBit); window.removeEventListener('touchcancel', dBit)
+    }
   }, [])
 }

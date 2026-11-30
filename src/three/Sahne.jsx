@@ -33,19 +33,20 @@ const KAMERA = {
 
 // not adımında kase sola çekilip biraz küçülür, kart sağında durur: üst üste binmez, denge kurulur
 // gizle: son adımda (kutulu hâl) kase ve figürleri tamamen sahneden çekilir; kutunun arkasında hiçbir şey kıpırdamaz
-function NotDengesi({ not, gizle = false, children }) {
+function NotDengesi({ not, gizle = false, mobilGizle = false, children }) {
   const ref = useRef()
   const { size } = useThree()
   useFrame((_, dt) => {
     const g = ref.current
     if (!g) return
     const dar = size.width / size.height < 1
-    const hx = not ? (dar ? -0.08 : -0.05) : 0
-    const hy = not ? (dar ? 0.035 : 0.03) : 0.03
-    const hs = gizle ? 0.0001 : not ? (dar ? 0.62 : 0.8) : 1
+    const hx = not ? (dar ? -0.088 : -0.05) : 0
+    const hy = not ? (dar ? 0.012 : 0.03) : 0.03
+    const gizli = gizle || (dar && mobilGizle)
+    const hs = gizli ? 0.0001 : not ? (dar ? 0.95 : 0.8) : 1
     g.position.x = THREE.MathUtils.damp(g.position.x, hx, 3, dt)
     g.position.y = THREE.MathUtils.damp(g.position.y, hy, 3, dt)
-    g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, hs, gizle ? 6 : 3, dt))
+    g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, hs, gizli ? 6 : 3, dt))
     g.visible = g.scale.x > 0.02
   })
   return <group ref={ref} position={[0, 0.03, 0]}>{children}</group>
@@ -53,7 +54,7 @@ function NotDengesi({ not, gizle = false, children }) {
 function NotKartiYeri({ gorunur }) {
   const { size } = useThree()
   const dar = size.width / size.height < 1
-  return <NotKarti gorunur={gorunur} buyuk olcek={dar ? 1.45 : 1.12} position={dar ? [0.075, -0.045, 0.02] : [0.095, -0.012, 0.03]} />
+  return <NotKarti gorunur={gorunur} buyuk olcek={dar ? 1.7 : 1.12} position={dar ? [0.088, -0.075, 0.02] : [0.095, -0.012, 0.03]} />
 }
 
 function KameraSurucu() {
@@ -178,7 +179,7 @@ export default function Sahne() {
 
       {/* gerçek fotoğraf kase: Special'da tüm adımlarda konseptin kasesi, kendi tasarımda renk adımında seçilen renk */}
       {fotoKase && (
-        <NotDengesi not={s.adim === 'not'} gizle={s.adim === 'sepet'}>
+        <NotDengesi not={s.adim === 'not'} gizle={s.adim === 'sepet'} mobilGizle={s.adim === 'figur' && s.mod !== 'special'}>
           <UrunVideo key={kareYolu ?? 'sonuk'} kare={kareYolu} yanik={s.adim !== 'figur'} parlak={s.adim === 'not' || s.adim === 'sepet'} saydam={s.adim === 'sepet' ? 0 : 1}
             figurler={s.mod !== 'special'} etkilesim={s.adim === 'figur' && s.mod !== 'special'} />
         </NotDengesi>

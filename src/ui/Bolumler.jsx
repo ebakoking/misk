@@ -8,6 +8,7 @@ import {
 import { kartCiz, W as KW, H as KH } from '../three/NotKarti'
 import { RENKLI } from '../gercek_kareler'
 import Paylas, { Kutlama } from './Paylas'
+import UstGorunum from './UstGorunum'
 import { yol } from '../yol'
 
 // kart önizlemesi: 3D karttaki çizimin küçük hali (gerçek kâğıt, varak, mühür)
@@ -112,6 +113,7 @@ function FigurBolumu() {
   const aktifRenk = secili ? secili.renk : s.eldeRenk
   return (
     <Bolum id="figur" hiza="sol">
+      {s.mod !== 'special' && <UstGorunum />}
       <div className="panel yan genis">
         <p className="adim-no">Adım 2 / 5 · {k.en}</p>
         <h2>Figürlerini diz</h2>
