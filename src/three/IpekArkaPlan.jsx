@@ -203,7 +203,7 @@ export default function IpekArkaPlan() {
       const tx = gorselYukle(b.gorsel)
       if (!tx || tx.userData.hazir) { bekleyen.current = null; gecisBaslat(b) }
     }
-    u.uGecis.value = Math.min(1, u.uGecis.value + dt * 1.1)
+    u.uGecis.value = Math.min(1, u.uGecis.value + dt * 0.65)
     // mum yanarken hâle; kase panelin yanına kaydığında hâle de onunla gider
     const ad = useStudio.getState().adim
     u.uSade.value = THREE.MathUtils.damp(u.uSade.value, ad === 'sepet' ? 1 : 0, 2.2, dt)

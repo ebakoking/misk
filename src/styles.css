@@ -6,7 +6,7 @@
 @property --dugme-yazi { syntax: '<color>'; inherits: true; initial-value: #24130c; }
 :root {
   /* koleksiyon değişince renkler yumuşakça akar (değerler ui/temaRenk.js'ten) */
-  transition: --altin .9s ease, --altin2 .9s ease, --altin-acik .9s ease, --krem .9s ease, --tema-zemin .9s ease, --dugme-yazi .9s ease;
+  transition: --altin 1.5s ease, --altin2 1.5s ease, --altin-acik 1.5s ease, --krem 1.5s ease, --tema-zemin 1.5s ease, --dugme-yazi 1.5s ease;
   --altin-acik: #f1dcb0;
   --tema-zemin: #150307;
   --dugme-yazi: #24130c;

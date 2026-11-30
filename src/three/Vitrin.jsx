@@ -129,13 +129,15 @@ export default function Vitrin({ gorunur }) {
       if (!surukle.current) return
       const dx = e.clientX - surukle.current.x
       if (Math.abs(dx) > 6) surukle.current.oynadi = true
-      surukle.current.kayma = -dx / (size.width * 0.22)
+      // parmağı takip eder ama bir koleksiyondan fazlasına kaymaz: tane tane, hissederek geçiş
+      surukle.current.kayma = THREE.MathUtils.clamp(-dx / (size.width * 0.45), -1, 1)
     }
     const yukari = () => {
       if (!surukle.current) return
       const d = surukle.current
       surukle.current = null
-      if (d.oynadi) setKonsept(Math.round(d.bas + d.kayma))
+      // kısa bir kaydırma da bir sonrakine geçer; her seferinde yalnız bir adım
+      if (d.oynadi && Math.abs(d.kayma) > 0.18) setKonsept(d.bas + Math.sign(d.kayma))
     }
     const tus = (e) => {
       if (!gorunur) return
@@ -158,7 +160,7 @@ export default function Vitrin({ gorunur }) {
 
   useFrame((_, dt) => {
     const hedef = konsept + (surukle.current ? surukle.current.kayma : 0)
-    kayma.current += sar(hedef - kayma.current) * (1 - Math.exp(-dt * (surukle.current ? 12 : 2.8)))
+    kayma.current += sar(hedef - kayma.current) * (1 - Math.exp(-dt * (surukle.current ? 9 : 1.7)))
     if (kok.current) {
       const y = gorunur ? 0 : 0.5
       kok.current.position.y = THREE.MathUtils.damp(kok.current.position.y, y, 3.5, dt)
