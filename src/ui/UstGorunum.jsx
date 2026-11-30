@@ -3,6 +3,7 @@ import { useStudio } from '../store'
 import { FIGUR_ADLARI } from '../data'
 import { URUN, yerGecerli, figurGorseli } from '../three/UrunVideo'
 import { yol } from '../yol'
+import { boyaliAdres } from '../figurBoya'
 
 // Figür yerleştirme: kaseye tam üstten bakış (gerçek fotoğraf). Konumlar 3D görünümdekiyle aynı koordinatta tutulur.
 // Eşleme iki fitilin oluşturduğu orta çizgiye dayanır: fitiller üstten bakışta tam orta eksende ve simetriktir.
@@ -72,6 +73,14 @@ function enYakinUygun(liste, s, t, haric) {
   return null
 }
 
+// seçilen renkte figür görseli (3D kasede ve paylaşım görselinde de aynı boyama kullanılır)
+function BoyaliFigur({ id, renk }) {
+  const kaynak = figurGorseli(id)
+  const [url, setUrl] = useState(yol(kaynak))
+  useEffect(() => { let iptal = false; boyaliAdres(kaynak, renk).then((u) => !iptal && setUrl(u)).catch(() => {}); return () => { iptal = true } }, [kaynak, renk])
+  return <img src={url} alt="" draggable={false} />
+}
+
 export default function UstGorunum() {
   const s = useStudio()
   const [boy, setBoy] = useState(figurBoyu)
@@ -132,7 +141,7 @@ export default function UstGorunum() {
             <div key={f.uid} role="button" tabIndex={0} aria-label={FIGUR_ADLARI[f.id]}
               className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={{ ...yuzde(a, b), width: `${boy}%` }}
               onPointerDown={(e) => tut(e, f)} onPointerMove={tasi} onPointerUp={birak}>
-              <img src={yol(figurGorseli(f.id))} alt="" draggable={false} />
+              <BoyaliFigur id={f.id} renk={f.renk} />
               {s.secili === f.uid && (
                 <button className="ust-sil" aria-label="Figürü kaldır" onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => { e.stopPropagation(); useStudio.getState().figurSil(f.uid) }}>✕</button>

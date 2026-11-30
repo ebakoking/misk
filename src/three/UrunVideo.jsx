@@ -6,6 +6,7 @@ import KAYMA from '../fitil_kaymalari'
 import { useStudio } from '../store'
 import { KONSEPTLER } from '../data'
 import { yol } from '../yol'
+import { boyaliKanvas, dogalMi } from '../figurBoya'
 
 // Gerçek ürün kasesi (Higgsfield): siyah zeminde Aurelia 02. Bütün adımlarda aynı fotoğraf kalitesi.
 // - kare: konseptin ya da seçilen rengin kasesi (public/konsept|kase/<id>_g.jpg, 2560 px) + _m.png silüet maskesi
@@ -213,6 +214,17 @@ function FigurSprite({ f, secili, hayalet, onBas, yanik = false }) {
   const ugs = useMemo(() => ({ uSaydam: { value: 1 }, uSert: { value: 1 } }), [])
   const uh = useMemo(() => ({ uSaydam: { value: 0 } }), [])
   const hedef = useMemo(() => new THREE.Color(), [])
+  // seçilen renk: tahtadaki ve paylaşım görselindeki ile aynı boyama (ışık-gölge korunur)
+  useEffect(() => {
+    let iptal = false
+    if (hayalet || dogalMi(f.renk)) { u.uTex.value = tex; return }
+    boyaliKanvas(figurGorseli(f.id), f.renk).then((c) => {
+      if (iptal) return
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+      u.uTex.value = t
+    }).catch(() => {})
+    return () => { iptal = true }
+  }, [f.id, f.renk, tex, hayalet])
   const durus = useRef()
   const golge = useRef()
   // en yakın fitil: gölge ondan uzağa düşer, figür ondan ısınır
@@ -240,7 +252,7 @@ function FigurSprite({ f, secili, hayalet, onBas, yanik = false }) {
     u.uRenk.value.lerp(hedef.set(f.gecersiz ? '#d0554f' : f.renk), 1 - Math.exp(-dt * 8))
     u.uSecili.value = THREE.MathUtils.damp(u.uSecili.value, secili ? 1 : 0, 8, dt)
     uh.uSaydam.value = u.uSecili.value
-    u.uBoya.value = THREE.MathUtils.damp(u.uBoya.value, f.gecersiz || (f.renk && f.renk.toLowerCase() !== DOGAL) ? 1 : 0, 8, dt)
+    u.uBoya.value = THREE.MathUtils.damp(u.uBoya.value, f.gecersiz ? 1 : 0, 8, dt)
   })
   // ~4 cm figür; arkadaki (üstteki) biraz küçük. Boyut görselin dolu kısmına göre: taban tam (x, z) noktasında
   const olcek = 0.86 + 0.55 * (f.z - URUN.mum.cy)

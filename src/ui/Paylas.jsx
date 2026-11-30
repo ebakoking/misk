@@ -6,6 +6,7 @@ import { figurGorseli } from '../three/UrunVideo'
 import { kartCiz, W as KART_W, H as KART_H } from '../three/NotKarti'
 import { KARTLAR } from '../data'
 import { yol } from '../yol'
+import { boyaliKanvas } from '../figurBoya'
 
 // Satın alınan son hâlin paylaşım görseli: beyaz butik fon + kasenin gerçek fotoğrafı (kendi tasarımda figürleriyle)
 // + el yazısı notun kartı + turuncu MISK kutusu + Story N°. Instagram biçimleri: hikâye 9:16, gönderi 4:5, kare 1:1.
@@ -43,17 +44,14 @@ export async function paylasimGorseli(s, bicim = 'gonderi') {
   kg.drawImage(kase, 0, 0)
   if (!special) {
     for (const f of [...s.figurler].sort((a, b) => a.z - b.z)) {
-      const sp = await resim(figurGorseli(f.id)).catch(() => null)
-      if (!sp) continue
-      // sahnedekiyle aynı: görselin dolu kısmı kırpılır, taban mum yüzeyine oturur, eğim/yatış uygulanır
-      const tc = document.createElement('canvas'); tc.width = sp.width; tc.height = sp.height
-      const tg = tc.getContext('2d'); tg.drawImage(sp, 0, 0)
+      // tahtadaki ve 3D kasedeki ile aynı boyama
+      const tc = await boyaliKanvas(figurGorseli(f.id), f.renk).catch(() => null)
+      if (!tc) continue
+      const tg = tc.getContext('2d')
       const d = tg.getImageData(0, 0, tc.width, tc.height).data
       let x0 = tc.width, x1 = 0, y0 = tc.height, y1 = 0
       for (let y = 0; y < tc.height; y++) for (let x = 0; x < tc.width; x++) if (d[(y * tc.width + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
       if (x1 <= x0) { x0 = 0; y0 = 0; x1 = tc.width - 1; y1 = tc.height - 1 }
-      if ((f.renk ?? '').toLowerCase() !== '#efe6d6') { tg.globalCompositeOperation = 'multiply'; tg.fillStyle = f.renk; tg.fillRect(0, 0, tc.width, tc.height) }
-      tg.globalCompositeOperation = 'destination-in'; tg.drawImage(sp, 0, 0)
       const en = 0.15 * (0.86 + 0.55 * (f.z - 0.3675))
       const w = en * kc.width, h = w * Math.min((y1 - y0 + 1) / (x1 - x0 + 1), 1.5)
       const fx = f.x * kc.width, fy = f.z * kc.height + h * 0.06
