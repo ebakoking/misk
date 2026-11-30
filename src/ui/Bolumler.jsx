@@ -8,7 +8,7 @@ import {
 import { kartCiz, W as KW, H as KH } from '../three/NotKarti'
 import { RENKLI } from '../gercek_kareler'
 import Paylas, { Kutlama } from './Paylas'
-import UstGorunum from './UstGorunum'
+import UstGorunum, { yuvayaYerlestir } from './UstGorunum'
 import { yol } from '../yol'
 
 // kart önizlemesi: 3D karttaki çizimin küçük hali (gerçek kâğıt, varak, mühür)
@@ -118,9 +118,8 @@ function FigurBolumu() {
         <p className="adim-no">Adım 2 / 5 · {k.en}</p>
         <h2>Figürlerini diz</h2>
         <p className="aciklama">
-          {dolu ? 'Kasen doldu. Figürleri sürükleyerek yerlerini değiştirebilirsin.'
-            : s.elde ? `${FIGUR_ADLARI[s.elde]} elinde: mumun üzerinde istediğin yere dokun.`
-              : 'Bir figür seç, sonra mumun üzerinde istediğin yere bırak. Her figür yaklaşık 3 cm.'}
+          {dolu ? 'Kasen tamam. Bir figüre dokunup rengini değiştirebilir, başka yuvaya taşıyabilirsin.'
+            : 'Beş figür seç; her biri atölyemizin belirlediği yuvaya kendiliğinden oturur. Her figür yaklaşık 3 cm.'}
         </p>
         <div className="sayac">
           {Array.from({ length: s.kaseAdet }).map((_, i) => <i key={i} className={i < s.figurler.length ? 'dolu' : ''} />)}
@@ -129,7 +128,7 @@ function FigurBolumu() {
         <p className="koleksiyon-etiket">{k.en} koleksiyonunun figürleri</p>
         <div className="figur-izgara">
           {liste.map((f) => (
-            <button key={f} className={`figur-kart ${s.elde === f ? 'secili' : ''}`} disabled={dolu} onClick={() => s.figurAl(f)}>
+            <button key={f} className="figur-kart" disabled={dolu} onClick={() => yuvayaYerlestir(f)}>
               <img src={yol(`/figurler/${f}.png`)} alt="" loading="lazy" />
               <span>{FIGUR_ADLARI[f]}</span>
             </button>

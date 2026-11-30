@@ -81,68 +81,60 @@ function BoyaliFigur({ id, renk }) {
   return <img src={url} alt="" draggable={false} />
 }
 
+// Atölyenin belirlediği 5 yuva (tahta birimi: s uzun eksen, t kısa eksen). Koleksiyon fotoğraflarındaki dengeli diziliş:
+// iki uçta birer, arkada ortada bir, önde iki. Fitillerin önü ve arkası açık kalır, alevler hiçbir figüre değmez.
+export const YUVALAR = [[-0.74, -0.04], [0, -0.52], [0.74, 0.04], [-0.27, 0.55], [0.27, 0.55]]
+const yuvaKonumu = (i) => fotoya(YUVALAR[i][0], YUVALAR[i][1])
+// her figürün oturduğu yuva (en yakın)
+export function yuvaBul(f) {
+  const [a, b] = tahtaya(f.x, f.z)
+  let en = -1, d = Infinity
+  YUVALAR.forEach(([ys, yt], i) => { const dd = Math.hypot(a - ys, b - yt); if (dd < d) { d = dd; en = i } })
+  return d < 0.3 ? en : -1
+}
+const doluYuvalar = (liste, haric) => new Set(liste.filter((f) => f.uid !== haric).map(yuvaBul).filter((i) => i >= 0))
+// figür kartına basınca: ilk boş yuvaya otomatik oturur (seçilen renkte)
+export function yuvayaYerlestir(id) {
+  const st = useStudio.getState()
+  if (st.figurler.length >= st.kaseAdet) return
+  const dolu = doluYuvalar(st.figurler)
+  const i = YUVALAR.findIndex((_, k) => !dolu.has(k))
+  if (i < 0) return
+  const [px, py] = yuvaKonumu(i)
+  useStudio.setState({ elde: id })
+  useStudio.getState().figurKoy(px, py)
+  useStudio.setState({ elde: null })
+  useStudio.getState().figurSec(null) // yeni oturan figür seçili kalmasın: sıradaki kart yine boş yuvaya gider
+}
+
 export default function UstGorunum() {
   const s = useStudio()
   const [boy, setBoy] = useState(figurBoyu)
   useEffect(() => { const m = window.matchMedia('(max-width: 760px)'); const d = () => setBoy(figurBoyu()); m.addEventListener('change', d); return () => m.removeEventListener('change', d) }, [])
   const alan = useRef(null)
-  const surukle = useRef(null)
 
-  const birimden = (e) => {
-    const r = alan.current.getBoundingClientRect()
-    const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.height) * 100
-    return [(x - TAHTA.mx) / TAHTA.rx, (y - TAHTA.my) / TAHTA.ry]
-  }
-  const bas = (e) => {
+  const yuvaya = (i) => {
     const st = useStudio.getState()
-    if (!st.elde) { st.figurSec(null); return }
-    const [a, b] = birimden(e)
-    const p = enYakinUygun(st.figurler, a, b)
-    if (p) st.figurKoy(p[0], p[1])
+    const dolu = st.figurler.find((f) => yuvaBul(f) === i)
+    if (dolu) { st.figurSec(dolu.uid); return }
+    if (st.secili) { const [px, py] = yuvaKonumu(i); st.figurTasi(st.secili, px, py) }
   }
-  const tut = (e, f) => {
-    e.stopPropagation()
-    useStudio.getState().figurSec(f.uid)
-    surukle.current = f.uid
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-  }
-  const son = useRef(null)
-  const tasi = (e) => {
-    if (!surukle.current) return
-    e.preventDefault()
-    const st = useStudio.getState()
-    const [a, b] = birimden(e)
-    son.current = [a, b]
-    const p = uygunMu(st.figurler, a, b, surukle.current)
-    if (p) st.figurTasi(surukle.current, p[0], p[1]) // uygun değilse figür son uygun yerinde bekler: zıplamaz, titremez
-  }
-  const birak = () => {
-    const uid = surukle.current
-    surukle.current = null
-    if (!uid || !son.current) return
-    const st = useStudio.getState()
-    const [a, b] = son.current
-    son.current = null
-    if (!uygunMu(st.figurler, a, b, uid)) {
-      const p = enYakinUygun(st.figurler, a, b, uid)
-      if (p) st.figurTasi(uid, p[0], p[1])
-    }
-  }
+  const bosaBas = () => useStudio.getState().figurSec(null)
 
   return (
     <div className="ust-gorunum" aria-label="Kaseye üstten bakış: figürleri yerleştir">
       <div className="ust-kase" ref={alan} style={{ '--kase': s.kaseRengi, '--kenar-maske': `url(${yol(TAHTA.kenar)})`, '--ust-oran': TAHTA.oran }}
-        onPointerDown={bas} onPointerMove={tasi} onPointerUp={birak} onPointerCancel={birak}>
+        onPointerDown={bosaBas}>
         <img className="ust-foto" src={yol(TAHTA.gorsel)} alt="" draggable={false} />
         <div className="ust-ton" aria-hidden />
-        {s.figurler.map((f) => {
-          const [a, b] = tahtaya(f.x, f.z)
+        {YUVALAR.map(([ys, yt], i) => {
+          const f = s.figurler.find((x) => yuvaBul(x) === i)
           return (
-            <div key={f.uid} role="button" tabIndex={0} aria-label={FIGUR_ADLARI[f.id]}
-              className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={{ ...yuzde(a, b), width: `${boy}%` }}
-              onPointerDown={(e) => tut(e, f)} onPointerMove={tasi} onPointerUp={birak}>
-              <BoyaliFigur id={f.id} renk={f.renk} />
-              {s.secili === f.uid && (
+            <div key={i} className={`ust-yuva ${f ? 'dolu' : ''} ${f && s.secili === f.uid ? 'secili' : ''}`} style={{ ...yuzde(ys, yt), width: `${boy}%` }}
+              onPointerDown={(e) => { e.stopPropagation(); yuvaya(i) }} role="button" tabIndex={0}
+              aria-label={f ? `${i + 1}. yuva: ${FIGUR_ADLARI[f.id]}` : `${i + 1}. yuva boş`}>
+              {f ? <BoyaliFigur id={f.id} renk={f.renk} /> : <span>{i + 1}</span>}
+              {f && s.secili === f.uid && (
                 <button className="ust-sil" aria-label="Figürü kaldır" onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => { e.stopPropagation(); useStudio.getState().figurSil(f.uid) }}>✕</button>
               )}
@@ -150,7 +142,7 @@ export default function UstGorunum() {
           )
         })}
       </div>
-      <p className="ust-ipucu">{s.elde ? `${FIGUR_ADLARI[s.elde]}: mumda istediğin yere dokun, en uygun yere oturur` : s.figurler.length ? 'Taşımak için figürü sürükle' : 'Bir figür seç'}</p>
+      <p className="ust-ipucu">{s.figurler.length >= s.kaseAdet ? 'Kasen tamam. Bir figüre dokunup rengini değiştirebilir ya da kaldırabilirsin' : s.secili ? 'Başka bir yuvaya dokun: figür oraya geçer' : 'Figür seç: sıradaki yuvaya kendiliğinden oturur'}</p>
     </div>
   )
 }
