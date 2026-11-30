@@ -55,7 +55,6 @@ export default function UstGorunum() {
   }
   const birak = () => { surukle.current = null }
 
-  const sec = s.figurler.find((f) => f.uid === s.secili)
   const nokta = (px, py) => {
     const [u, v] = diske(px, py)
     return { left: `${50 + u * MUM * 50}%`, top: `${50 + v * MUM * 50}%` }
@@ -66,15 +65,16 @@ export default function UstGorunum() {
         <div className="ust-mum" ref={alan} onPointerDown={bas} onPointerMove={tasi} onPointerUp={birak} onPointerCancel={birak}>
           {URUN.fitiller.map(([fx, fy], i) => <i key={i} className="ust-fitil" style={nokta(fx, fy)} />)}
           {s.figurler.map((f) => (
-            <button key={f.uid} className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={nokta(f.x, f.z)}
-              onPointerDown={(e) => tut(e, f)} onPointerMove={tasi} onPointerUp={birak} aria-label={FIGUR_ADLARI[f.id]}>
+            <div key={f.uid} role="button" tabIndex={0} aria-label={FIGUR_ADLARI[f.id]}
+              className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={nokta(f.x, f.z)}
+              onPointerDown={(e) => tut(e, f)} onPointerMove={tasi} onPointerUp={birak}>
               <img src={yol(figurGorseli(f.id))} alt="" draggable={false} />
-            </button>
+              {s.secili === f.uid && (
+                <button className="ust-sil" aria-label="Figürü kaldır" onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); useStudio.getState().figurSil(f.uid) }}>✕</button>
+              )}
+            </div>
           ))}
-          {sec && (
-            <button className="ust-sil" style={nokta(sec.x, sec.z)} aria-label="Figürü kaldır"
-              onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); useStudio.getState().figurSil(sec.uid) }}>✕</button>
-          )}
         </div>
       </div>
       <p className="ust-ipucu">{s.elde ? `${FIGUR_ADLARI[s.elde]}: mumda bir yere dokun` : s.figurler.length ? 'Taşımak için figürü sürükle' : 'Aşağıdan bir figür seç'}</p>

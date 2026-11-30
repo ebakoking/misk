@@ -42,7 +42,7 @@ function NotDengesi({ not, gizle = false, mobilGizle = false, children }) {
     const dar = size.width / size.height < 1
     const hx = not ? (dar ? -0.088 : -0.05) : 0
     const hy = not ? (dar ? 0.012 : 0.03) : 0.03
-    const gizli = gizle || (dar && mobilGizle)
+    const gizli = gizle || mobilGizle // figür adımında her ekranda üstten bakış tahtası kullanılır
     const hs = gizli ? 0.0001 : not ? (dar ? 0.95 : 0.8) : 1
     g.position.x = THREE.MathUtils.damp(g.position.x, hx, 3, dt)
     g.position.y = THREE.MathUtils.damp(g.position.y, hy, 3, dt)
