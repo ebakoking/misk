@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { useStudio } from '../store'
 import { FIGUR_ADLARI } from '../data'
 import { URUN, yerGecerli, figurGorseli } from '../three/UrunVideo'
@@ -35,19 +35,25 @@ const yuzde = (s, t) => ({ left: `${TAHTA.mx + s * TAHTA.rx}%`, top: `${TAHTA.my
 // dokunulan yere en yakın uygun nokta: mumun içinde, fitillerden ve diğer figürlerden uzak
 // tahtada görünen ölçüyle (genişliğin yüzdesi) uzaklık: fitil ve figürler birbirine görsel olarak da değmesin
 const ORAN_HW = 716 / 1400
+// figür boyu tahta genişliğinin yüzdesi: telefonda daha büyük (parmakla rahat tutulsun, net görünsün)
+const figurBoyu = () => (typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 17 : 13)
 const yuzdeUzaklik = (a1, b1, a2, b2) => Math.hypot((a1 - a2) * TAHTA.rx, (b1 - b2) * TAHTA.ry * ORAN_HW)
 function tahtadaUygun(liste, a, b, haric) {
-  if (Math.hypot(a / 0.84, b / 0.8) > 1) return false // mum kenarına fazla yaklaşma
-  if (yuzdeUzaklik(a, b, -TAHTA.fitil, 0) < 10.5 || yuzdeUzaklik(a, b, TAHTA.fitil, 0) < 10.5) return false
+  const boy = figurBoyu()
+  // figürün kenarı mumun kenarını aşmasın
+  const payU = (boy / 2) / TAHTA.rx, payK = (boy / 2) / (TAHTA.ry * ORAN_HW)
+  if (Math.hypot(a / (1 - payU * 0.75), b / (1 - payK * 0.75)) > 1) return false
+  if (yuzdeUzaklik(a, b, -TAHTA.fitil, 0) < boy * 0.62 || yuzdeUzaklik(a, b, TAHTA.fitil, 0) < boy * 0.62) return false
   for (const f of liste) {
     if (f.uid === haric) continue
     const [fa, fb] = tahtaya(f.x, f.z)
-    if (yuzdeUzaklik(a, b, fa, fb) < 12.5) return false
+    if (yuzdeUzaklik(a, b, fa, fb) < boy * 0.8) return false
   }
   return true
 }
+function uygunMu(liste, a, b, haric) { const [px, py] = fotoya(a, b); return tahtadaUygun(liste, a, b, haric) && yerGecerli(liste, px, py, haric) ? [px, py] : null }
 function enYakinUygun(liste, s, t, haric) {
-  const dene = (a, b) => { const [px, py] = fotoya(a, b); return tahtadaUygun(liste, a, b, haric) && yerGecerli(liste, px, py, haric) ? [px, py] : null }
+  const dene = (a, b) => uygunMu(liste, a, b, haric)
   // önce mumun içine çek
   const r = Math.hypot(s, t / 1)
   if (r > 0.9) { s *= 0.9 / r; t *= 0.9 / r }
@@ -68,6 +74,8 @@ function enYakinUygun(liste, s, t, haric) {
 
 export default function UstGorunum() {
   const s = useStudio()
+  const [boy, setBoy] = useState(figurBoyu)
+  useEffect(() => { const m = window.matchMedia('(max-width: 760px)'); const d = () => setBoy(figurBoyu()); m.addEventListener('change', d); return () => m.removeEventListener('change', d) }, [])
   const alan = useRef(null)
   const surukle = useRef(null)
 
@@ -89,14 +97,28 @@ export default function UstGorunum() {
     surukle.current = f.uid
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
+  const son = useRef(null)
   const tasi = (e) => {
     if (!surukle.current) return
+    e.preventDefault()
     const st = useStudio.getState()
     const [a, b] = birimden(e)
-    const p = enYakinUygun(st.figurler, a, b, surukle.current)
-    if (p) st.figurTasi(surukle.current, p[0], p[1])
+    son.current = [a, b]
+    const p = uygunMu(st.figurler, a, b, surukle.current)
+    if (p) st.figurTasi(surukle.current, p[0], p[1]) // uygun değilse figür son uygun yerinde bekler: zıplamaz, titremez
   }
-  const birak = () => { surukle.current = null }
+  const birak = () => {
+    const uid = surukle.current
+    surukle.current = null
+    if (!uid || !son.current) return
+    const st = useStudio.getState()
+    const [a, b] = son.current
+    son.current = null
+    if (!uygunMu(st.figurler, a, b, uid)) {
+      const p = enYakinUygun(st.figurler, a, b, uid)
+      if (p) st.figurTasi(uid, p[0], p[1])
+    }
+  }
 
   return (
     <div className="ust-gorunum" aria-label="Kaseye üstten bakış: figürleri yerleştir">
@@ -108,7 +130,7 @@ export default function UstGorunum() {
           const [a, b] = tahtaya(f.x, f.z)
           return (
             <div key={f.uid} role="button" tabIndex={0} aria-label={FIGUR_ADLARI[f.id]}
-              className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={yuzde(a, b)}
+              className={`ust-figur ${s.secili === f.uid ? 'secili' : ''} ${f.yat ? 'yatik' : ''}`} style={{ ...yuzde(a, b), width: `${boy}%` }}
               onPointerDown={(e) => tut(e, f)} onPointerMove={tasi} onPointerUp={birak}>
               <img src={yol(figurGorseli(f.id))} alt="" draggable={false} />
               {s.secili === f.uid && (

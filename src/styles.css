@@ -630,3 +630,6 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
 .ust-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; filter: drop-shadow(0 24px 30px rgba(0,0,0,.35)); }
 .ust-ton { position: absolute; inset: 0; pointer-events: none; background: var(--kase); mix-blend-mode: multiply; opacity: .94;
   -webkit-mask: var(--kenar-maske) center / 100% 100% no-repeat; mask: var(--kenar-maske) center / 100% 100% no-repeat; }
+/* sürüklerken figür yumuşak takip etsin; tarayıcı kaydırması/seçimi araya girmesin */
+.ust-figur { will-change: left, top; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ust-gorunum, .ust-kase { overscroll-behavior: contain; }
