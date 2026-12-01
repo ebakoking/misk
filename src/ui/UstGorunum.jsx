@@ -81,16 +81,24 @@ function BoyaliFigur({ id, renk }) {
   return <img src={url} alt="" draggable={false} />
 }
 
-// Atölyenin belirlediği 5 yuva (tahta birimi: s uzun eksen, t kısa eksen). Koleksiyon fotoğraflarındaki dengeli diziliş:
-// iki uçta birer, arkada iki, önde ortada bir (iki fitilin arasında). Fitillerin önü açık kalır: hiçbir figür alevi örtmez.
-export const YUVALAR = [[-0.74, 0], [-0.2, -0.5], [0.2, -0.5], [0.74, 0], [0, 0.6]]
-const yuvaKonumu = (i) => fotoya(YUVALAR[i][0], YUVALAR[i][1])
-// her figürün oturduğu yuva (en yakın)
+// Atölyenin belirlediği 5 yuva: fotoğraftaki mum elipsinin içinde (u uzun eksen, v kısa eksen + öne; ±1 = mumun kenarı).
+// Koleksiyon fotoğraflarındaki diziliş: figürler kenara yakın bir halkada, arkada üç, önde iki köşede.
+// Her yuva fitillerden en az ~3 cm uzakta: alevler her açıdan açık görünür.
+const YUVALAR_ELIPS = [[-0.74, -0.3], [-0.02, -0.55], [0.7, -0.12], [-0.6, 0.5], [0.6, 0.6]]
+const YUVA_FOTO = YUVALAR_ELIPS.map(([u, v]) => {
+  const m = URUN.mum, r = (m.aci * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r)
+  const lu = u * m.a * EN, lv = v * m.b
+  return [m.cx + (lu * c - lv * sn) / EN, m.cy + lu * sn + lv * c]
+})
+// üstten görünümde yuvanın yeri (o fotoğrafın kendi oranına göre; fitil çizgisi ortada)
+export const YUVALAR = YUVALAR_ELIPS.map(([u, v]) => [u * 1.08, (v - 0.2) * 0.95])
+const yuvaKonumu = (i) => YUVA_FOTO[i]
+// her figürün oturduğu yuva: yerleşirken saklanır; eski kayıtlarda fotoğraftaki en yakın yuva
 export function yuvaBul(f) {
-  const [a, b] = tahtaya(f.x, f.z)
+  if (f.yuva != null) return f.yuva
   let en = -1, d = Infinity
-  YUVALAR.forEach(([ys, yt], i) => { const dd = Math.hypot(a - ys, b - yt); if (dd < d) { d = dd; en = i } })
-  return d < 0.3 ? en : -1
+  YUVA_FOTO.forEach(([px, py], i) => { const dd = Math.hypot((f.x - px) * 16 / 9, f.z - py); if (dd < d) { d = dd; en = i } })
+  return d < 0.08 ? en : -1
 }
 const doluYuvalar = (liste, haric) => new Set(liste.filter((f) => f.uid !== haric).map(yuvaBul).filter((i) => i >= 0))
 // figür kartına basınca: ilk boş yuvaya otomatik oturur (seçilen renkte)
@@ -103,7 +111,7 @@ export function yuvayaYerlestir(id) {
   const [px, py] = yuvaKonumu(i)
   useStudio.setState({ elde: id })
   useStudio.getState().figurKoy(px, py)
-  useStudio.setState({ elde: null })
+  useStudio.setState((x) => ({ elde: null, figurler: x.figurler.map((f, k) => (k === x.figurler.length - 1 ? { ...f, yuva: i } : f)) }))
   useStudio.getState().figurSec(null) // yeni oturan figür seçili kalmasın: sıradaki kart yine boş yuvaya gider
 }
 
@@ -117,7 +125,7 @@ export default function UstGorunum() {
     const st = useStudio.getState()
     const dolu = st.figurler.find((f) => yuvaBul(f) === i)
     if (dolu) { st.figurSec(dolu.uid); return }
-    if (st.secili) { const [px, py] = yuvaKonumu(i); st.figurTasi(st.secili, px, py) }
+    if (st.secili) { const [px, py] = yuvaKonumu(i); st.figurTasi(st.secili, px, py); useStudio.setState((x) => ({ figurler: x.figurler.map((f) => (f.uid === st.secili ? { ...f, yuva: i } : f)) })) }
   }
   const bosaBas = () => useStudio.getState().figurSec(null)
 

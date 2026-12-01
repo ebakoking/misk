@@ -298,25 +298,37 @@ function FigurSprite({ f, secili, hayalet, onBas, yanik = false }) {
 // Gerçek oranı (uzun/kısa ≈ 2,15) bilinen yüzey için φ ve ψ fotoğraftaki elipsten çözülür; figürler bu düzlemde dik durur.
 const ORAN_GERCEK = 2.15
 const MUM_CM = 9.2 // mum yüzeyinin uzun yarı ekseni (cm)
+const FITIL_CM = 2.7 // fitillerin merkezden uzaklığı (cm)
 const DUZLEM = (() => {
   const m = URUN.mum, A = m.a * EN, B = m.b
-  // ürün havada hafifçe yana yatık (yuvarlanma = elipsin açısı); bakış eğimi elipsin basıklığından
-  const rulo = (-m.aci * Math.PI) / 180
+  // eksen ve ölçek iki fitilden: fitiller mumun uzun ekseninde, merkezden ±2,7 cm (en güvenilir ölçü)
+  const iso = ([x, y]) => [(x - 0.5) * EN, 0.5 - y]
+  const [f0, f1] = URUN.fitiller.map(iso)
+  const C = [(f0[0] + f1[0]) / 2, (f0[1] + f1[1]) / 2]
+  const rulo = Math.atan2(f1[1] - f0[1], f1[0] - f0[0]) // ürünün yana yatıklığı
+  const cm = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]) / (2 * FITIL_CM)
+  // bakış eğimi: mum elipsinin basıklığından (gerçek oran bilinir)
   const fi = Math.asin(Math.min(0.95, (B / A) * ORAN_GERCEK))
-  const C = [(m.cx - 0.5) * EN, 0.5 - m.cy]
-  const c = Math.cos(-rulo), s = Math.sin(-rulo), sf = Math.sin(fi)
+  const c = Math.cos(rulo), s = Math.sin(rulo), sf = Math.sin(fi)
   // fotoğraf noktası (sol-üst köken uv) → düzlem (X uzun eksen, Z öne), birim: fotoğraf yüksekliği
   const duzleme = (px, py) => {
     const dx = (px - 0.5) * EN - C[0], dy = 0.5 - py - C[1]
-    const lx = dx * c - dy * s, ly = dx * s + dy * c
+    const lx = dx * c + dy * s, ly = -dx * s + dy * c
     return [lx, -ly / sf]
   }
-  return { fi, rulo, C, duzleme, cm: A / MUM_CM }
+  // düzlemde cm → fotoğraf noktası
+  const fotoya = (xcm, zcm) => {
+    const lx = xcm * cm, ly = -zcm * cm * sf
+    const dx = lx * c - ly * s, dy = lx * s + ly * c
+    return [(dx + C[0]) / EN + 0.5, 0.5 - (dy + C[1])]
+  }
+  return { fi, rulo, C, duzleme, fotoya, cm }
 })()
+export const duzlemdenFotoya = DUZLEM.fotoya
 
 // figür modelleri (Hunyuan3D-2 ile görselden; taban orijinde, yükseklik 1, rengi kod verir)
 export const MODELLER = { kalp: '/models/figur/kalp.glb', yildiz: '/models/figur/yildiz.glb', agac: '/models/figur/agac.glb' }
-const FIGUR_CM = 2.9 // kasedeki figür yüksekliği
+const FIGUR_CM = 3.0 // kasedeki figür yüksekliği
 
 function Figur3D({ f, yanik }) {
   const { scene } = useGLTF(MODELLER[f.id], '/draco/')
@@ -335,18 +347,49 @@ function Figur3D({ f, yanik }) {
   })
   const [X, Z] = DUZLEM.duzleme(f.x, f.z)
   const boy = FIGUR_CM * DUZLEM.cm
-  // kameraya dönük, figür başına hafif farklı açı (doğal duruş)
-  const aci = ((([...String(f.uid)].reduce((a, c) => a + c.charCodeAt(0), 0) * 37) % 7) - 3) * 0.06
+  // konsept fotoğraflarındaki gibi: figür mumun üstüne arkaya yaslanmış yatar, tabanı mumun içine gömülüdür.
+  // Böylece alçak kalır, alevleri hiç örtmez; yüzü kameraya ve kasenin ortasına doğru hafif açılıdır.
+  const yatma = YATMA
+  const [ofsY, ofsZ] = useMemo(() => {
+    if (!geo.boundingBox) geo.computeBoundingBox()
+    const { min, max } = geo.boundingBox, c = Math.cos(-yatma), sn = Math.sin(-yatma)
+    let enAlt = Infinity, zTop = 0
+    for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) { const yy = y * c - z * sn; enAlt = Math.min(enAlt, yy); zTop += y * sn + z * c }
+    return [-enAlt - (max.z - min.z) * GOMME, -zTop / 4]
+  }, [geo, yatma])
+  const tohum = [...String(f.uid)].reduce((a, c) => a + c.charCodeAt(0), 0)
+  // yatık figürün ucu kasenin kenarına doğru döner (taban kesiti kameraya bakmaz), ortadakiler hafif açılı
+  const aci = THREE.MathUtils.clamp(X / (6 * DUZLEM.cm), -1, 1) * 0.5 + (((tohum * 37) % 7) - 3) * 0.05
+  // kokuya geçişte figürler sırayla yukarıdan süzülüp yerine oturur
+  const otur = useRef()
+  const t0 = useRef(null)
+  const sira = useStudio((st) => st.figurler.findIndex((x) => x.uid === f.uid))
+  useFrame(({ clock }) => {
+    const g = otur.current
+    if (!g) return
+    if (t0.current === null) t0.current = clock.elapsedTime + 0.25 + Math.max(sira, 0) * 0.14
+    const k = THREE.MathUtils.clamp((clock.elapsedTime - t0.current) / 0.9, 0, 1)
+    const e = 1 - Math.pow(1 - k, 3) // yumuşak iniş
+    g.position.y = (1 - e) * boy * 0.9
+    g.scale.setScalar(0.001 + e * 0.999)
+    g.rotation.y = (1 - e) * 0.6
+  })
   return (
-    <group position={[X, 0, Z]}>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.0006} scale={[boy * 1.25, boy * 0.95, 1]} renderOrder={31}>
+    <group position={[X, 0, Z]} rotation-y={aci}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.0006, -boy * 0.12]} scale={[boy * 1.35, boy * 1.15, 1]} renderOrder={31}>
         <planeGeometry args={[1, 1]} />
         <shaderMaterial vertexShader={vs} fragmentShader={fsGolge} uniforms={GOLGE_U} transparent depthWrite={false} />
       </mesh>
-      <mesh geometry={geo} material={mat} scale={boy} rotation-y={aci} position-y={-boy * 0.03} renderOrder={32} />
+      <group ref={otur}>
+        <group scale={boy} position={[0, ofsY * boy, ofsZ * boy]}>
+          <mesh geometry={geo} material={mat} rotation-x={-yatma} renderOrder={32} />
+        </group>
+      </group>
     </group>
   )
 }
+const YATMA = (66 * Math.PI) / 180 // arkaya yaslanma: konsept fotoğraflarındaki gibi mumun üstüne yatar
+const GOMME = 0.34 // figür kalınlığının mumun içinde kalan payı (mumun içine oturmuş gibi)
 const WHITE = new THREE.Color('#ffffff')
 const GOLGE_U = { uSaydam: { value: 0.9 }, uSert: { value: 0.65 } }
 
