@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Html } from '@react-three/drei'
+import { Html, useGLTF } from '@react-three/drei'
+import FIGUR_RENKLERI from '../figurRenkleri.json'
 import * as THREE from 'three'
 import KAYMA from '../fitil_kaymalari'
 import { useStudio } from '../store'
@@ -292,6 +293,87 @@ function FigurSprite({ f, secili, hayalet, onBas, yanik = false }) {
   )
 }
 
+// ---------- gerçek 3D figürler: fotoğraftaki mum yüzeyine oturtulmuş 3D düzlem ----------
+// Fotoğraftaki mum elipsi, yatay oval bir yüzeyin belli bir bakış açısından (eğim φ, dönüş ψ) görüntüsüdür.
+// Gerçek oranı (uzun/kısa ≈ 2,15) bilinen yüzey için φ ve ψ fotoğraftaki elipsten çözülür; figürler bu düzlemde dik durur.
+const ORAN_GERCEK = 2.15
+const MUM_CM = 9.2 // mum yüzeyinin uzun yarı ekseni (cm)
+const DUZLEM = (() => {
+  const m = URUN.mum, A = m.a * EN, B = m.b
+  // ürün havada hafifçe yana yatık (yuvarlanma = elipsin açısı); bakış eğimi elipsin basıklığından
+  const rulo = (-m.aci * Math.PI) / 180
+  const fi = Math.asin(Math.min(0.95, (B / A) * ORAN_GERCEK))
+  const C = [(m.cx - 0.5) * EN, 0.5 - m.cy]
+  const c = Math.cos(-rulo), s = Math.sin(-rulo), sf = Math.sin(fi)
+  // fotoğraf noktası (sol-üst köken uv) → düzlem (X uzun eksen, Z öne), birim: fotoğraf yüksekliği
+  const duzleme = (px, py) => {
+    const dx = (px - 0.5) * EN - C[0], dy = 0.5 - py - C[1]
+    const lx = dx * c - dy * s, ly = dx * s + dy * c
+    return [lx, -ly / sf]
+  }
+  return { fi, rulo, C, duzleme, cm: A / MUM_CM }
+})()
+
+// figür modelleri (Hunyuan3D-2 ile görselden; taban orijinde, yükseklik 1, rengi kod verir)
+export const MODELLER = { kalp: '/models/figur/kalp.glb', yildiz: '/models/figur/yildiz.glb', agac: '/models/figur/agac.glb' }
+const FIGUR_CM = 2.9 // kasedeki figür yüksekliği
+
+function Figur3D({ f, yanik }) {
+  const { scene } = useGLTF(MODELLER[f.id], '/draco/')
+  const geo = useMemo(() => { let g = null; scene.traverse((o) => { if (!g && o.isMesh) g = o.geometry }); return g }, [scene])
+  const renk = dogalMi(f.renk) ? (FIGUR_RENKLERI[f.id] ?? DOGAL) : f.renk
+  // saydam sırada çizilir: önce kase fotoğrafı, sonra figür, en son alev (derinlikle öndeki figür alevi örter)
+  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({ transparent: true, roughness: 0.48, sheen: 0.7, sheenRoughness: 0.5, clearcoat: 0.08, clearcoatRoughness: 0.6 }), [])
+  useEffect(() => () => mat.dispose(), [mat])
+  const hedef = useMemo(() => new THREE.Color(), [])
+  useFrame((_, dt) => {
+    hedef.set(renk)
+    mat.color.lerp(hedef, 1 - Math.exp(-dt * 8))
+    mat.sheenColor.copy(mat.color).lerp(WHITE, 0.6)
+    // balmumunun içinden gelen yumuşak ışık (yarı saydam mum hissi)
+    mat.emissive.copy(mat.color).multiplyScalar(0.07)
+  })
+  const [X, Z] = DUZLEM.duzleme(f.x, f.z)
+  const boy = FIGUR_CM * DUZLEM.cm
+  // kameraya dönük, figür başına hafif farklı açı (doğal duruş)
+  const aci = ((([...String(f.uid)].reduce((a, c) => a + c.charCodeAt(0), 0) * 37) % 7) - 3) * 0.06
+  return (
+    <group position={[X, 0, Z]}>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.0006} scale={[boy * 1.25, boy * 0.95, 1]} renderOrder={31}>
+        <planeGeometry args={[1, 1]} />
+        <shaderMaterial vertexShader={vs} fragmentShader={fsGolge} uniforms={GOLGE_U} transparent depthWrite={false} />
+      </mesh>
+      <mesh geometry={geo} material={mat} scale={boy} rotation-y={aci} position-y={-boy * 0.03} renderOrder={32} />
+    </group>
+  )
+}
+const WHITE = new THREE.Color('#ffffff')
+const GOLGE_U = { uSaydam: { value: 0.9 }, uSert: { value: 0.65 } }
+
+// mum yüzeyi koordinatı (3D): figürler ve fitil ışıkları buraya yerleşir
+function MumDuzlemi({ children, yanik }) {
+  const isik = useRef([])
+  const g = useRef(0)
+  const fitiller = useMemo(() => URUN.fitiller.map(([x, y]) => DUZLEM.duzleme(x, y)), [])
+  useFrame((_, dt) => {
+    g.current = THREE.MathUtils.damp(g.current, yanik ? 1 : 0, 1.8, dt)
+    isik.current.forEach((l, i) => { if (l) l.intensity = g.current * (0.9 + 0.08 * Math.sin(performance.now() / 90 + i * 2)) * 0.012 })
+  })
+  return (
+    // fotoğraf düzleminin (w, h) ölçeği eşitlenir: birim = fotoğraf yüksekliği
+    <group scale={[1 / EN, 1, GENISLIK / URUN.gen / URUN.oran]}>
+      <group position={[DUZLEM.C[0], DUZLEM.C[1], 0]} rotation-z={DUZLEM.rulo}>
+        <group rotation-x={DUZLEM.fi}>
+          {fitiller.map(([X, Z], i) => (
+            <pointLight key={i} ref={(l) => (isik.current[i] = l)} position={[X, 1.6 * DUZLEM.cm, Z]} color="#ffb060" intensity={0} distance={0} decay={1.4} />
+          ))}
+          {children}
+        </group>
+      </group>
+    </group>
+  )
+}
+
 function FigurKatmani({ etkilesim, yanik }) {
   const figurler = useStudio((s) => s.figurler)
   const secili = useStudio((s) => s.secili)
@@ -377,7 +459,11 @@ function FigurKatmani({ etkilesim, yanik }) {
           <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
         </mesh>
       )}
-      {[...figurler].sort((a, b) => a.z - b.z).map((f) => (
+      {/* modeli olan figürler gerçek 3D: mum yüzeyinde dik durur, ışık ve gölge alır */}
+      <MumDuzlemi yanik={yanik}>
+        {figurler.filter((f) => MODELLER[f.id]).map((f) => <Suspense key={f.uid} fallback={null}><Figur3D f={f} yanik={yanik} /></Suspense>)}
+      </MumDuzlemi>
+      {[...figurler].filter((f) => !MODELLER[f.id]).sort((a, b) => a.z - b.z).map((f) => (
         <Suspense key={f.uid} fallback={null}><FigurSprite f={f} yanik={yanik} secili={etkilesim && secili === f.uid}
           onBas={(e) => {
             if (!etkilesim) return
@@ -465,10 +551,10 @@ export default function UrunVideo({ yanik = false, saydam = 1, faz = 0, kare = n
           <shaderMaterial vertexShader={vs} fragmentShader={fs} uniforms={u} transparent depthWrite={false} toneMapped={false} />
         </mesh>
         {figurler && <FigurKatmani etkilesim={etkilesim} yanik={yanik} />}
-        {/* alev en üstte: arkadaki figürlerin önünde kalır, figür alevi örtmez */}
+        {/* alev fitil düzleminde: arkadaki figürlerin önünde, öndeki 3D figürlerin arkasında kalır (derinlik testi) */}
         <mesh renderOrder={400}>
           <planeGeometry args={[1, 1]} />
-          <shaderMaterial vertexShader={vs} fragmentShader={fsAlev} uniforms={u} transparent depthWrite={false} depthTest={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+          <shaderMaterial vertexShader={vs} fragmentShader={fsAlev} uniforms={u} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
         </mesh>
         <mesh renderOrder={401}>
           <planeGeometry args={[1, 1]} />

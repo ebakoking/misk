@@ -82,8 +82,8 @@ function BoyaliFigur({ id, renk }) {
 }
 
 // Atölyenin belirlediği 5 yuva (tahta birimi: s uzun eksen, t kısa eksen). Koleksiyon fotoğraflarındaki dengeli diziliş:
-// iki uçta birer, arkada ortada bir, önde iki. Fitillerin önü ve arkası açık kalır, alevler hiçbir figüre değmez.
-export const YUVALAR = [[-0.74, -0.04], [0, -0.52], [0.74, 0.04], [-0.27, 0.55], [0.27, 0.55]]
+// iki uçta birer, arkada iki, önde ortada bir (iki fitilin arasında). Fitillerin önü açık kalır: hiçbir figür alevi örtmez.
+export const YUVALAR = [[-0.74, 0], [-0.2, -0.5], [0.2, -0.5], [0.74, 0], [0, 0.6]]
 const yuvaKonumu = (i) => fotoya(YUVALAR[i][0], YUVALAR[i][1])
 // her figürün oturduğu yuva (en yakın)
 export function yuvaBul(f) {
