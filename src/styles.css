@@ -759,3 +759,18 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
   #b-sepet { gap: 6px; }
   .paket { width: 62%; align-self: center; }
 }
+/* telefonda koku: yalnız isimler, kısa hikâye; mum görünür kalsın */
+@media (max-width: 760px) {
+  #b-koku .panel { max-height: none; }
+  #b-koku h2 { font-size: 21px; margin-bottom: 8px; }
+  .kokular { gap: 5px; }
+  .koku-kart { padding: 7px 8px 7px 10px; min-height: 0; }
+  .koku-kart b { font-size: 13px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .koku-kart small { display: none; }
+  .koku-detay { margin: 8px 0 8px; padding: 8px 10px; grid-template-columns: 22px 1fr; gap: 8px; }
+  .koku-detay i { width: 22px; height: 22px; }
+  .koku-detay b { font-size: 15px; }
+  .koku-detay p { font-size: 12px; -webkit-line-clamp: 2; margin: 1px 0 0; }
+  .koku-ipucu { margin: 8px 0; }
+  #b-koku .dugme.tam { padding-top: 11px; padding-bottom: 11px; }
+}

@@ -68,7 +68,6 @@ export const KASELER = [
 ]
 
 export const KOKULAR = [
-  { id: 'kokusuz', ad: 'Kokusuz', notalar: 'Saf soya mumu · alerji dostu', aciklama: 'Koku hassasiyeti olanlar için.', hikaye: 'Bazen en güzel koku hiç koku olmamasıdır. Alerjisi ya da koku hassasiyeti olanlar için saf, yumuşak soya mumu; sadece ışık ve sıcaklık.', renk: '#efe7da' },
   { id: 'vanilya', ad: 'Vanilya & Kehribar', notalar: 'Madagaskar vanilyası · kehribar · tonka', aciklama: 'Sıcak, yumuşak ve sarıcı. Odayı battaniye gibi saran, en çok sevilen hediye kokusu.', hikaye: 'Kışın ilk karı yağarken annenin mutfağından gelen o sıcaklık. Kehribarın yumuşaklığı vanilyaya karışır; ev, bir anda daha çok ev olur.', renk: '#e8cf9e' },
   { id: 'gul', ad: 'Gül & Şakayık', notalar: 'Isparta gülü · şakayık · beyaz misk', aciklama: 'Taze kesilmiş bir buket. Romantik ama ağır değil.', hikaye: 'Isparta\'da şafakta toplanan güller, sabah çiyi daha kurumadan. Şakayık ona tazelik, beyaz misk tene yakın bir yumuşaklık katar.', renk: '#e7b3b6' },
   { id: 'sandal', ad: 'Sandal Ağacı & Misk', notalar: 'Sandal ağacı · beyaz misk · sedir', aciklama: 'Kadifemsi, odunsu ve sakin. Akşamları kitapla iyi gider.', hikaye: 'Eski bir kütüphanenin ahşap rafları, sayfaları çevrilen bir kitap. Sandal ağacı sakinleştirir, misk akşamı uzatır.', renk: '#c9a98a' },
