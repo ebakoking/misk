@@ -1,0 +1,12 @@
+{
+  "name": "misk-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "db:yerel": "wrangler d1 execute misk-siparis --local --file schema.sql",
+    "db:uzak": "wrangler d1 execute misk-siparis --remote --file schema.sql",
+    "yayinla": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

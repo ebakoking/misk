@@ -1,0 +1,20 @@
+# MISK sipariş sunucusu · Cloudflare Workers (ücretsiz katman)
+name = "misk-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+SITE_URL = "https://ebakoking.github.io/misk/"
+IZINLI_KOKENLER = "https://ebakoking.github.io,http://localhost:5181"
+# iyzico test ortamı; canlıya geçerken https://api.iyzipay.com
+IYZICO_URL = "https://sandbox-api.iyzipay.com"
+# iyzico anahtarları girilene kadar sahte (test) ödeme sayfası açılır; canlıda "0"
+DEMO = "1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "misk-siparis"
+database_id = "BURAYA_D1_ID"
+
+# Gizli değerler (wrangler secret put ile girilir, dosyada tutulmaz):
+#   YONETIM_SIFRE, IYZICO_API_KEY, IYZICO_SECRET, TELEGRAM_TOKEN, TELEGRAM_CHAT

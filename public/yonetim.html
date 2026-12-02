@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MISK · Siparişler</title>
+<style>
+:root { --zemin: #f6f2ec; --kart: #fff; --yazi: #1d1715; --soluk: #7d716b; --cizgi: #e7dfd6; --vurgu: #8a2a35; --altin: #a8823e; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 14px/1.5 Inter, system-ui, sans-serif; background: var(--zemin); color: var(--yazi); }
+header { position: sticky; top: 0; z-index: 2; background: rgba(246,242,236,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--cizgi); padding: 14px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+header h1 { font: 400 22px "Cormorant Garamond", Georgia, serif; letter-spacing: .2em; margin-right: auto; }
+header h1 small { font: 500 10px Inter, sans-serif; letter-spacing: .2em; color: var(--soluk); margin-left: 8px; }
+select, input, textarea, button { font: inherit; color: inherit; }
+select, input, textarea { background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 8px 10px; }
+button { cursor: pointer; border: 1px solid var(--yazi); background: var(--yazi); color: #fff; border-radius: 999px; padding: 8px 16px; }
+button.ince { background: transparent; color: var(--yazi); }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+.ozet { display: flex; gap: 10px; flex-wrap: wrap; }
+.ozet div { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; padding: 10px 14px; min-width: 120px; }
+.ozet b { display: block; font: 400 24px "Cormorant Garamond", Georgia, serif; }
+.ozet span { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--soluk); }
+.siparis { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+.ust { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ust .no { font-weight: 600; letter-spacing: .04em; }
+.ust .tarih { color: var(--soluk); font-size: 12px; }
+.ust .tutar { margin-left: auto; font: 400 22px "Cormorant Garamond", Georgia, serif; }
+.etiket { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #eee; letter-spacing: .04em; }
+.d-odendi { background: #e3f1e4; color: #1f6b2b; } .d-hazirlaniyor { background: #fdf0d9; color: #8a5a12; } .d-kargoda { background: #e2ecf8; color: #1e4f8a; }
+.d-teslim_edildi { background: #ececec; color: #444; } .d-iptal, .d-odeme_basarisiz { background: #f8e3e3; color: #8a2a2a; } .d-odeme_bekliyor { background: #f2f2f2; color: #777; }
+.test { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #fff2c7; color: #7a5a00; letter-spacing: .1em; }
+.izgara { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; }
+@media (max-width: 760px) { .izgara { grid-template-columns: 1fr; } }
+.blok h3 { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--soluk); font-weight: 500; margin-bottom: 6px; }
+.blok p { margin-bottom: 2px; }
+.blok a { color: var(--vurgu); }
+.kalem { border: 1px solid var(--cizgi); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.kalem .baslik { font-weight: 600; }
+.kalem .story { font: 400 16px "Cormorant Garamond", Georgia, serif; color: var(--altin); margin-left: 6px; }
+.figurler { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.figurler span { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--cizgi); border-radius: 99px; padding: 2px 8px 2px 4px; font-size: 12px; }
+.figurler i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
+.notu { background: #faf6f0; border-left: 3px solid var(--altin); padding: 8px 10px; font-style: italic; white-space: pre-wrap; margin-top: 6px; }
+.islem { display: grid; grid-template-columns: 180px 1fr 1fr auto; gap: 8px; align-items: center; }
+@media (max-width: 760px) { .islem { grid-template-columns: 1fr; } }
+.giris { max-width: 360px; margin: 18vh auto; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 24px; display: grid; gap: 12px; }
+.giris h2 { font: 400 26px "Cormorant Garamond", Georgia, serif; }
+.hata { color: #8a2a2a; font-size: 13px; }
+.bos { text-align: center; color: var(--soluk); padding: 40px 0; }
+</style>
+</head>
+<body>
+<div id="kok"></div>
+<script>
+// Sipariş sunucusu: yerelde http://localhost:8787, yayında Cloudflare Worker adresi
+const API = (localStorage.getItem('misk-api') || (location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://misk-api.BURAYA.workers.dev')).replace(/\/$/, '')
+const DURUM_AD = { odeme_bekliyor: 'Ödeme bekliyor', odendi: 'Ödendi · yeni', hazirlaniyor: 'Hazırlanıyor', kargoda: 'Kargoda', teslim_edildi: 'Teslim edildi', iptal: 'İptal', odeme_basarisiz: 'Ödeme başarısız' }
+const kok = document.getElementById('kok')
+const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const ad = (id) => String(id || '').replace(/_/g, ' ').replace(/^./, (c) => c.toLocaleUpperCase('tr'))
+const tl = (n) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(n)
+const tarih = (s) => new Date(s).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+let sifre = sessionStorage.getItem('misk-yonetim') || ''
+let filtre = ''
+
+async function istek(yol, secenek = {}) {
+  const r = await fetch(API + yol, { ...secenek, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sifre } })
+  if (r.status === 401) { sifre = ''; sessionStorage.removeItem('misk-yonetim'); girisGoster('Şifre yanlış'); throw new Error('yetkisiz') }
+  const v = await r.json(); if (!r.ok) throw new Error(v.hata || 'Hata'); return v
+}
+
+function girisGoster(hata = '') {
+  kok.innerHTML = `<form class="giris"><h2>MISK · Siparişler</h2><input type="password" placeholder="Yönetim şifresi" autocomplete="current-password" required>${hata ? `<p class="hata">${h(hata)}</p>` : ''}<button>Giriş</button></form>`
+  kok.querySelector('form').onsubmit = (e) => { e.preventDefault(); sifre = e.target.querySelector('input').value; sessionStorage.setItem('misk-yonetim', sifre); yukle() }
+}
+
+async function yukle() {
+  let veri
+  try { veri = await istek('/api/yonetim/siparisler' + (filtre ? `?durum=${filtre}` : '')) } catch (e) { if (e.message !== 'yetkisiz') kok.innerHTML = `<p class="bos">Sunucuya ulaşılamadı: ${h(e.message)}</p>`; return }
+  const S = veri.siparisler
+  const say = (d) => S.filter((x) => x.durum === d).length
+  const ciro = S.filter((x) => ['odendi', 'hazirlaniyor', 'kargoda', 'teslim_edildi'].includes(x.durum)).reduce((a, x) => a + x.tutar, 0)
+  kok.innerHTML = `
+  <header><h1>MISK<small>SİPARİŞLER</small></h1>
+    <select id="filtre"><option value="">Tümü</option>${veri.durumlar.map((d) => `<option value="${d}" ${d === filtre ? 'selected' : ''}>${DURUM_AD[d]}</option>`).join('')}</select>
+    <button class="ince" id="yenile">Yenile</button><button class="ince" id="cikis">Çıkış</button></header>
+  <main>
+    <div class="ozet"><div><span>Yeni (ödendi)</span><b>${say('odendi')}</b></div><div><span>Hazırlanıyor</span><b>${say('hazirlaniyor')}</b></div><div><span>Kargoda</span><b>${say('kargoda')}</b></div><div><span>Listelenen ciro</span><b>${tl(ciro)}</b></div></div>
+    ${S.length ? S.map(kartHtml).join('') : '<p class="bos">Henüz sipariş yok.</p>'}
+  </main>`
+  kok.querySelector('#filtre').onchange = (e) => { filtre = e.target.value; yukle() }
+  kok.querySelector('#yenile').onclick = yukle
+  kok.querySelector('#cikis').onclick = () => { sessionStorage.removeItem('misk-yonetim'); sifre = ''; girisGoster() }
+  kok.querySelectorAll('.siparis').forEach((el) => {
+    el.querySelector('.kaydet').onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = 'Kaydediliyor…'
+      try {
+        await istek(`/api/yonetim/siparis/${el.dataset.no}`, { method: 'PATCH', body: JSON.stringify({ durum: el.querySelector('.durum').value, kargo: el.querySelector('.kargo').value, notlar: el.querySelector('.ic-not').value }) })
+        e.target.textContent = 'Kaydedildi ✓'; setTimeout(yukle, 700)
+      } catch (err) { e.target.textContent = 'Hata: ' + err.message; e.target.disabled = false }
+    }
+  })
+}
+
+function kartHtml(s) {
+  const m = s.musteri, tel = (m.tel || '').replace(/\D/g, '')
+  const wa = `https://wa.me/${tel}?text=${encodeURIComponent(`Merhaba ${m.ad}, MISK siparişin (${s.no}) hakkında yazıyoruz.`)}`
+  return `<article class="siparis" data-no="${h(s.no)}">
+    <div class="ust"><span class="no">${h(s.no)}</span><span class="etiket d-${h(s.durum)}">${h(DURUM_AD[s.durum] || s.durum)}</span>${s.mod !== 'iyzico' ? `<span class="test">${h((s.mod || '').toUpperCase())}</span>` : ''}<span class="tarih">${tarih(s.olusturma)}</span><span class="tutar">${tl(s.tutar)}</span></div>
+    <div class="izgara">
+      <div class="blok"><h3>Müşteri</h3>
+        <p><b>${h(m.ad)} ${h(m.soyad)}</b></p>
+        <p><a href="${wa}" target="_blank" rel="noopener">${h(m.tel)} · WhatsApp</a></p>
+        <p><a href="mailto:${h(m.eposta)}">${h(m.eposta)}</a></p>
+        <p>${h(m.adres)}<br>${h(m.ilce)} / ${h(m.il)} ${h(m.postaKodu)}</p>
+        ${m.video ? '<p>🎬 Hazırlanış videosu istiyor</p>' : ''}
+        ${s.odeme?.kart ? `<p style="color:var(--soluk);font-size:12px">Ödeme: ${h(s.odeme.kart)}${s.odeme.taksit > 1 ? ` · ${h(s.odeme.taksit)} taksit` : ''}${s.odeme.paymentId ? ` · iyzico ${h(s.odeme.paymentId)}` : ''}</p>` : ''}
+        ${s.odeme?.hata ? `<p class="hata">Ödeme hatası: ${h(s.odeme.hata)}</p>` : ''}
+      </div>
+      <div class="blok"><h3>Kaseler</h3>${s.sepet.map((x) => `
+        <div class="kalem">
+          <span class="baslik">${h(x.miktar)}× ${h(x.konseptAd || x.konsept)} · ${x.tur === 'special' ? 'Misk Special' : 'Kendi tasarımı'}</span><span class="story">Story N° ${String(x.storyNo).padStart(6, '0')}</span>
+          <div>Kase rengi: ${h(x.kaseRengi || '-')} · Koku: ${h(ad(x.koku) || '-')} · Kart: ${h(ad(x.kart) || '-')}</div>
+          <div class="figurler">${x.figurler.map((f) => `<span><i style="background:${/^#[0-9a-f]{3,8}$/i.test(f.renk) ? f.renk : '#ddd'}"></i>${f.yuva != null ? `${f.yuva + 1}. ` : ''}${h(ad(f.id))}</span>`).join('')}</div>
+          ${x.not || x.kime ? `<div class="notu">${x.kime ? `Sevgili ${h(x.kime)},\n` : ''}${h(x.not)}${x.kimden ? `\n— ${h(x.kimden)}` : ''}</div>` : ''}
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="islem">
+      <select class="durum">${Object.keys(DURUM_AD).map((d) => `<option value="${d}" ${d === s.durum ? 'selected' : ''}>${DURUM_AD[d]}</option>`).join('')}</select>
+      <input class="kargo" placeholder="Kargo firması ve takip no" value="${h(s.kargo)}">
+      <input class="ic-not" placeholder="Atölye notu (müşteri görmez)" value="${h(s.notlar)}">
+      <button class="kaydet">Kaydet</button>
+    </div>
+  </article>`
+}
+
+sifre ? yukle() : girisGoster()
+</script>
+</body>
+</html>

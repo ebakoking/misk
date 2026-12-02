@@ -641,3 +641,19 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
 .ust-yuva img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(60,35,15,.35)); pointer-events: none; animation: yuvaOtur .35s cubic-bezier(.3,1.5,.5,1); }
 .ust-yuva.secili::before { content: ''; position: absolute; inset: -6%; border-radius: 50%; border: 2px solid #d9b47a; box-shadow: 0 0 0 3px rgba(217,180,122,.25); }
 @keyframes yuvaOtur { from { transform: scale(.4) translateY(-30%); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* teslimat adımı ve ödeme sonucu */
+.cekmece .iki-alan { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cekmece .alan textarea { background: #faf8f5; border: 1px solid rgba(20,17,16,.12); color: #141110; font: inherit; font-size: 15px; letter-spacing: .02em; text-transform: none; padding: 12px 14px; border-radius: 6px; resize: vertical; min-height: 76px; }
+.cekmece .alan textarea:focus { border-color: #141110; background: #fff; outline: none; }
+.cekmece .geri-don { justify-self: start; background: none; border: 0; padding: 0; color: rgba(20,17,16,.6); font-size: 12px; letter-spacing: .04em; cursor: pointer; }
+.cekmece .geri-don:hover { color: #141110; }
+.cekmece .onay a { color: #141110; text-decoration: underline; text-underline-offset: 2px; }
+.odeme-hata { background: #fbeae7; color: #8a2a1f; border: 1px solid #f1c7bf; border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.odeme-sonuc-perde { position: fixed; inset: 0; z-index: 60; background: rgba(12,6,7,.55); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; animation: sonucGel .4s ease; }
+.odeme-sonuc { width: min(440px, 100%); background: #fbf8f4; color: #141110; border-radius: 14px; padding: 28px 26px; display: grid; gap: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.odeme-sonuc h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.2; }
+.odeme-sonuc p { font-size: 14px; line-height: 1.55; color: rgba(20,17,16,.75); }
+.odeme-sonuc .cekmece-marka { color: rgba(20,17,16,.5); }
+.odeme-sonuc .soluk { font-size: 12px; color: rgba(20,17,16,.45); }
+@keyframes sonucGel { from { opacity: 0 } to { opacity: 1 } }

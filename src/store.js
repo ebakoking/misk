@@ -108,6 +108,7 @@ export const useStudio = create((set, get) => ({
     sepetYaz(sepet)
     set({ sepet })
   },
+  sepetiBosalt: () => { sepetYaz([]); set({ sepet: [] }) },
   sepettenCikar: (uid) => {
     const sepet = get().sepet.filter((x) => x.uid !== uid)
     sepetYaz(sepet)

@@ -10,6 +10,7 @@ import { RENKLI } from '../gercek_kareler'
 import Paylas, { Kutlama } from './Paylas'
 import UstGorunum, { yuvayaYerlestir } from './UstGorunum'
 import { yol } from '../yol'
+import { apiIstek } from '../api'
 
 // kart önizlemesi: 3D karttaki çizimin küçük hali (gerçek kâğıt, varak, mühür)
 const onizlemeler = {}
@@ -328,14 +329,39 @@ function sepetGorseli(x) {
   return id && RENKLI.includes(id) ? `/kase/${id}_g.jpg` : `/konsept/${x.konsept}_g.jpg`
 }
 
+const TESLIMAT_ANAHTAR = 'misk-teslimat-v1'
+const teslimatOku = () => { try { return JSON.parse(localStorage.getItem(TESLIMAT_ANAHTAR)) || {} } catch { return {} } }
+
 export function SepetCekmecesi() {
   const s = useStudio()
-  const [tel, setTel] = useState('')
+  const kayitli = useMemo(teslimatOku, [])
+  const [asama, setAsama] = useState('sepet') // sepet | teslimat
+  const [m, setM] = useState({ ad: '', soyad: '', eposta: '', tel: '', il: '', ilce: '', adres: '', postaKodu: '', ...kayitli })
   const [video, setVideo] = useState(true)
   const [onay, setOnay] = useState(false)
+  const [gonderiliyor, setGonderiliyor] = useState(false)
+  const [hata, setHata] = useState('')
+  const alan = (k) => ({ value: m[k] ?? '', onChange: (e) => setM((x) => ({ ...x, [k]: e.target.value })) })
   const toplam = s.sepet.reduce((a, x) => a + x.fiyat * (x.miktar ?? 1), 0)
   const adetToplam = s.sepet.reduce((a, x) => a + (x.miktar ?? 1), 0)
-  const telGecerli = /^(\+?90)?\s?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}$/.test(tel.replace(/[()-]/g, '').trim())
+  const telGecerli = /^(\+?90)?\s?0?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}$/.test((m.tel || '').replace(/[()-]/g, '').trim())
+  const epostaGecerli = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((m.eposta || '').trim())
+  const teslimatTamam = m.ad.trim() && m.soyad.trim() && epostaGecerli && telGecerli && m.il.trim() && m.ilce.trim() && m.adres.trim().length >= 10
+  useEffect(() => { if (!s.sepetAcik) { setAsama('sepet'); setHata('') } }, [s.sepetAcik])
+
+  const ode = async () => {
+    setHata(''); setGonderiliyor(true)
+    try {
+      const { ad, soyad, eposta, tel, il, ilce, adres, postaKodu } = m
+      try { localStorage.setItem(TESLIMAT_ANAHTAR, JSON.stringify({ ad, soyad, eposta, tel, il, ilce, adres, postaKodu })) } catch {}
+      const r = await apiIstek('/api/siparis', { method: 'POST', body: JSON.stringify({ sozlesme: onay, musteri: { ...m, video }, sepet: s.sepet }) })
+      try { sessionStorage.setItem('misk-son-siparis', JSON.stringify({ no: r.no, g: r.gizli })) } catch {}
+      window.location.href = r.odemeUrl // iyzico'nun güvenli ödeme sayfası
+    } catch (e) {
+      setHata(e.message || 'Ödeme başlatılamadı'); setGonderiliyor(false)
+    }
+  }
+
   return (
     <>
       <div className={`cekmece-perde ${s.sepetAcik ? 'acik' : ''}`} onClick={() => s.setSepetAcik(false)} aria-hidden />
@@ -343,12 +369,12 @@ export function SepetCekmecesi() {
         <div className="cekmece-ust">
           <div>
             <p className="cekmece-marka">MISK · Candle Atelier</p>
-            <h3>Sepetin</h3>
+            <h3>{asama === 'teslimat' ? 'Teslimat bilgileri' : 'Sepetin'}</h3>
           </div>
           <button className="cekmece-kapat" onClick={() => s.setSepetAcik(false)} aria-label="Kapat">✕</button>
         </div>
 
-        {s.sepet.length === 0 ? (
+        {asama === 'sepet' && (s.sepet.length === 0 ? (
           <div className="bos">
             <p>Sepetin şimdilik boş.</p>
             <button className="dugme birincil" onClick={() => { s.setSepetAcik(false); git('konsept') }}>Koleksiyonları keşfet</button>
@@ -381,18 +407,37 @@ export function SepetCekmecesi() {
               )
             })}
           </ul>
-        )}
+        ))}
 
-        {s.sepet.length > 0 && (
+        {s.sepet.length > 0 && asama === 'sepet' && (
           <div className="odeme">
             <div className="odeme-satir"><span>Ara toplam · {adetToplam} kase</span><span>{TL(toplam)}</span></div>
             <div className="odeme-satir"><span>MISK hediye kutusu, kurdele ve mühürlü zarf</span><span>Dahil</span></div>
+            <div className="odeme-satir"><span>Kargo</span><span>Ücretsiz</span></div>
             <div className="odeme-satir toplam-satir"><span>Toplam</span><b>{TL(toplam)}</b></div>
+            <button className="dugme birincil tam odeme-dugme" onClick={() => setAsama('teslimat')}>Teslimat bilgilerine geç</button>
+            <button className="dugme metin tam" onClick={() => { s.setSepetAcik(false); s.yeniTasarim(); git('konsept') }}>+ Bir kase daha tasarla</button>
+          </div>
+        )}
 
+        {s.sepet.length > 0 && asama === 'teslimat' && (
+          <div className="odeme teslimat">
+            <button className="geri-don" onClick={() => setAsama('sepet')}>← Sepete dön</button>
+            <div className="iki-alan">
+              <label className="alan">Ad<input autoComplete="given-name" {...alan('ad')} /></label>
+              <label className="alan">Soyad<input autoComplete="family-name" {...alan('soyad')} /></label>
+            </div>
+            <label className="alan">E-posta<input type="email" autoComplete="email" inputMode="email" {...alan('eposta')} placeholder="ornek@mail.com" /></label>
             <label className="alan">WhatsApp numaran
-              <input inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="05xx xxx xx xx" />
+              <input inputMode="tel" autoComplete="tel" {...alan('tel')} placeholder="05xx xxx xx xx" />
               <small>Sipariş durumu ve kargo takibi bu numaraya WhatsApp'tan gelir.</small>
             </label>
+            <div className="iki-alan">
+              <label className="alan">İl<input autoComplete="address-level1" {...alan('il')} placeholder="İstanbul" /></label>
+              <label className="alan">İlçe<input autoComplete="address-level2" {...alan('ilce')} placeholder="Kadıköy" /></label>
+            </div>
+            <label className="alan">Açık adres<textarea rows={3} autoComplete="street-address" {...alan('adres')} placeholder="Mahalle, cadde, sokak, bina ve daire no" /></label>
+            <label className="alan">Posta kodu (isteğe bağlı)<input inputMode="numeric" autoComplete="postal-code" {...alan('postaKodu')} /></label>
 
             <label className="anahtar">
               <input type="checkbox" checked={video} onChange={(e) => setVideo(e.target.checked)} />
@@ -400,19 +445,64 @@ export function SepetCekmecesi() {
             </label>
             <label className="onay">
               <input type="checkbox" checked={onay} onChange={(e) => setOnay(e.target.checked)} />
-              <i aria-hidden /> <span>Mesafeli satış sözleşmesini ve KVKK aydınlatma metnini okudum, kabul ediyorum.</span>
+              <i aria-hidden /> <span><a href={yol('/yasal/mesafeli-satis.html')} target="_blank" rel="noopener">Mesafeli satış sözleşmesini</a>, <a href={yol('/yasal/on-bilgilendirme.html')} target="_blank" rel="noopener">ön bilgilendirme formunu</a> ve <a href={yol('/yasal/kvkk.html')} target="_blank" rel="noopener">KVKK aydınlatma metnini</a> okudum, kabul ediyorum.</span>
             </label>
-
-            <button className="dugme birincil tam odeme-dugme" disabled={!telGecerli || !onay}
-              onClick={() => alert('Ödeme adımı (iyzico) henüz bağlanmadı.')}>
-              Güvenli ödeme · {TL(toplam)}
+            <div className="odeme-satir toplam-satir"><span>Ödenecek tutar</span><b>{TL(toplam)}</b></div>
+            {hata && <p className="odeme-hata" role="alert">{hata}</p>}
+            <button className="dugme birincil tam odeme-dugme" disabled={!teslimatTamam || !onay || gonderiliyor} onClick={ode}>
+              {gonderiliyor ? 'Güvenli ödeme sayfası açılıyor…' : `Güvenli ödeme · ${TL(toplam)}`}
             </button>
-            <p className="guven">Ödeme iyzico altyapısıyla alınır · bağlantı yakında</p>
-            <button className="dugme metin tam" onClick={() => { s.setSepetAcik(false); s.yeniTasarim(); git('konsept') }}>+ Bir kase daha tasarla</button>
+            <p className="guven">Kart bilgilerin iyzico'nun güvenli ödeme sayfasında girilir; MISK kart bilgisi görmez ve saklamaz.</p>
           </div>
         )}
       </aside>
+      <OdemeSonucu />
     </>
+  )
+}
+
+// iyzico'dan dönüşte: sipariş sonucu (sunucudan doğrulanır), başarılıysa sepet boşalır
+function OdemeSonucu() {
+  const [d, setD] = useState(null)
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search)
+    const no = p.get('siparis'), g = p.get('g'), sonuc = p.get('odeme')
+    if (!no || !g || !sonuc) return
+    window.history.replaceState(null, '', window.location.pathname)
+    setD({ no, yukleniyor: true })
+    apiIstek(`/api/siparis/${encodeURIComponent(no)}?g=${encodeURIComponent(g)}`)
+      .then((r) => {
+        const ok = r.durum !== 'odeme_bekliyor' && r.durum !== 'odeme_basarisiz' && r.durum !== 'iptal'
+        if (ok) useStudio.getState().sepetiBosalt()
+        setD({ ...r, ok })
+      })
+      .catch(() => setD({ no, ok: false, hata: true }))
+  }, [])
+  if (!d) return null
+  return (
+    <div className="odeme-sonuc-perde" role="dialog" aria-modal="true" aria-label="Sipariş sonucu">
+      <div className="odeme-sonuc">
+        <p className="cekmece-marka">MISK · Candle Atelier</p>
+        {d.yukleniyor ? <h3>Ödemen kontrol ediliyor…</h3> : d.ok ? (
+          <>
+            <h3>Teşekkürler{d.ad ? `, ${d.ad}` : ''}. Kasen hazırlanmaya başlıyor.</h3>
+            <p>Sipariş numaran <b>{d.no}</b>. {d.adet} kase · {TL(d.tutar)}</p>
+            <p>Hazırlık ve kargo bilgileri WhatsApp'tan gelecek. Atölyemiz her kaseyi elde döküyor; kargoya verilmesi genellikle 3-5 iş günü sürer.</p>
+          </>
+        ) : (
+          <>
+            <h3>Ödeme tamamlanamadı</h3>
+            <p>Kartından para çekilmedi. Sepetin olduğu gibi duruyor; tekrar deneyebilir ya da farklı bir kart kullanabilirsin.</p>
+            {d.no && <p className="soluk">Sipariş denemesi: {d.no}</p>}
+          </>
+        )}
+        {!d.yukleniyor && (
+          <button className="dugme birincil tam odeme-dugme" onClick={() => { setD(null); if (!d.ok) useStudio.getState().setSepetAcik(true) }}>
+            {d.ok ? 'Tamam' : 'Sepete dön'}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 
