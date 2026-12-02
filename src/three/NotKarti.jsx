@@ -192,7 +192,8 @@ export default function NotKarti({ gorunur, buyuk = false, olcek = 1.12, ...prop
   const [yaziHazir, setYaziHazir] = useState(0)
   useEffect(() => { document.fonts?.load('48px "Pinyon Script"').then(() => setYaziHazir((x) => x + 1)).catch(() => {}) }, [])
   const k = KARTLAR.find((x) => x.id === kart) ?? KARTLAR[0]
-  const kanvas = useMemo(() => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c }, [])
+  // iki kat çözünürlük: yazılar ve varak keskin
+  const kanvas = useMemo(() => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.getContext('2d').setTransform(2, 0, 0, 2, 0, 0); return c }, [])
   const tex = useMemo(() => { const t = new THREE.CanvasTexture(kanvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }, [kanvas])
   useEffect(() => {
     const id = setTimeout(() => { kartCiz(kanvas, k, { kime, metin: notMetni, kimden, storyNo, hediye }); tex.needsUpdate = true }, 60)
@@ -219,7 +220,8 @@ export default function NotKarti({ gorunur, buyuk = false, olcek = 1.12, ...prop
     <group ref={ref} {...props}>
       <mesh ref={kartRef} castShadow rotation={[-0.2, -0.38, 0]} position={[0, 0.064, 0]}>
         <planeGeometry args={[0.09, 0.126]} />
-        <meshPhysicalMaterial map={tex} alphaTest={0.5} side={THREE.DoubleSide} roughness={0.75} sheen={0.4} sheenColor="#ffffff" />
+        {/* ışıktan bağımsız: kart seçim listesindeki önizlemeyle birebir aynı renk ve netlik */}
+        <meshBasicMaterial map={tex} alphaTest={0.5} side={THREE.DoubleSide} toneMapped={false} />
       </mesh>
     </group>
   )
