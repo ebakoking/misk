@@ -786,3 +786,35 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
   .kokusuz-dugme small { display: none; }
   .koku-detay p { font-size: 11.5px; line-height: 1.4; }
 }
+html.yaziyor { scroll-snap-type: none !important; }
+/* not adımı: sade, tek ekran */
+.not-ust { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.not-ust h2 { margin: 0; }
+.kimin-mini { display: inline-flex; padding: 2px; border: 1px solid var(--cizgi); border-radius: 999px; flex-shrink: 0; }
+.kimin-mini button { background: none; border: 0; color: var(--soluk); font-size: 11px; padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.kimin-mini button.secili { background: var(--altin); color: #1a0f0c; font-weight: 500; }
+.kartlar.mini { display: flex; gap: 8px; }
+.kartlar.mini .kart-secim { flex: 1; padding: 4px; min-height: 0; border-radius: 4px; }
+.kartlar.mini .kart-secim .kagit { width: 100%; }
+.kartlar.mini .kart-secim.secili { outline: 1.5px solid var(--altin); outline-offset: 1px; }
+#b-not .kart-aciklama { display: block; margin: 6px 0 10px; font-size: 11.5px; line-height: 1.4; color: var(--soluk); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#b-not .kart-aciklama b { color: var(--krem); font-weight: 500; }
+#b-not .not-etiket { display: flex; justify-content: space-between; margin-top: 10px; }
+#b-not textarea { height: 78px; }
+@media (max-width: 760px) {
+  #b-not .panel { max-height: none; }
+  #b-not h2 { font-size: 21px; }
+  .not-ust { margin-bottom: 8px; }
+  .kartlar.mini { gap: 5px; }
+  .kartlar.mini .kart-secim { padding: 3px; }
+  .kartlar.mini .kart-secim .kagit { width: 100%; max-height: 54px; object-fit: contain; }
+  #b-not .kart-aciklama { margin: 4px 0 6px; font-size: 10.5px; }
+  #b-not .iki { gap: 8px; }
+  #b-not .iki label { font-size: 10px; }
+  #b-not .iki input { padding: 7px 9px; font-size: 14px; }
+  #b-not .not-etiket { margin: 6px 0 4px; }
+  #b-not textarea { height: 64px; font-size: 14px; padding: 8px 10px; }
+  #b-not .dugme.tam { margin-top: 8px; padding-top: 11px; padding-bottom: 11px; }
+}
+#b-not .not-etiket span { display: inline; margin: 0; }
+.not-ust h2 { white-space: nowrap; font-size: clamp(21px, 2.1vw, 30px); }

@@ -65,7 +65,14 @@ export function useSayfaKaydir() {
 
     // dokunmatik/mobil: parmak kalkıp kaydırma durunca sayfa en yakın adıma oturur (iki bölüm arasında kalmaz)
     let dokunuyor = false, bekle = 0
+    // yazı alanı odaktayken (telefon klavyesi açık) ya da ekran boyu yeni değiştiyse sayfa yerinden oynatılmaz
+    let yazarken = false, boyDegisti = 0
+    const yaziMi = (el) => !!el && /INPUT|TEXTAREA|SELECT/.test(el.tagName)
+    const odak = (e) => { if (yaziMi(e.target)) { yazarken = true; document.documentElement.classList.add('yaziyor') } }
+    const odakBitti = () => { yazarken = false; boyDegisti = performance.now() + 900; document.documentElement.classList.remove('yaziyor') }
+    const boyut = () => { boyDegisti = performance.now() + 900 }
     const otur = () => {
+      if (yazarken || yaziMi(document.activeElement) || performance.now() < boyDegisti) return
       if (masaustu.matches || dokunuyor || performance.now() < kilit) return
       if (document.querySelector('.cekmece.acik, .paylas-arka')) return
       const y = window.scrollY
@@ -80,9 +87,14 @@ export function useSayfaKaydir() {
     window.addEventListener('touchend', dBit, { passive: true })
     window.addEventListener('touchcancel', dBit, { passive: true })
 
+    window.addEventListener('focusin', odak)
+    window.addEventListener('focusout', odakBitti)
+    window.addEventListener('resize', boyut)
+    window.visualViewport?.addEventListener('resize', boyut)
     window.addEventListener('wheel', tekerlek, { passive: false })
     window.addEventListener('keydown', tus)
     return () => {
+      window.removeEventListener('focusin', odak); window.removeEventListener('focusout', odakBitti); window.removeEventListener('resize', boyut); window.visualViewport?.removeEventListener('resize', boyut)
       window.removeEventListener('wheel', tekerlek); window.removeEventListener('keydown', tus); clearTimeout(sifirla); clearTimeout(bekle)
       window.removeEventListener('scroll', kaydi); window.removeEventListener('touchstart', dBas); window.removeEventListener('touchend', dBit); window.removeEventListener('touchcancel', dBit)
     }

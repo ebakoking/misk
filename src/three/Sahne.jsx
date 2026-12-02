@@ -104,6 +104,7 @@ function KameraSurucu() {
     if (dar && adim === 'figur') { hb.y -= 0.118 * buyuk }
     else if (dar && adim === 'not') { hb.y -= 0.125 * buyuk; hk.multiplyScalar(1.25) }
     else if (dar && adim === 'sepet') { hb.y -= 0.085 * buyuk; hk.multiplyScalar(1.25); hb.x = 0.07; hk.x = 0.07 }
+    else if (dar && adim === 'koku') { hb.y -= 0.125 * buyuk; hk.multiplyScalar(1.12) } // koku panelinin üstünde kalsın
     else if (dar && adim !== 'konsept') { hb.y -= 0.085 * buyuk }
     // hafif fare paralaksı (figür adımında kapalı: yerleştirme sabit kalsın)
     if (adim !== 'figur') {

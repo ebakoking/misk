@@ -258,24 +258,22 @@ function NotBolumu() {
     <Bolum id="not" hiza="sol">
       <div className="panel yan">
         <p className="adim-no">{mod === 'special' ? `Misk Candle Special · ${KONSEPTLER[konsept].en}` : 'Adım 4 / 5'}</p>
-        <h2>Notunu iliştir</h2>
-        {mod === 'special' && <p className="aciklama">Kasen hazır: atölyemiz figürleri, rengi ve kokuyu senin için seçti. Şimdi sadece sözlerin kaldı.</p>}
-        <label className="etiket">Bu kase kimin için?</label>
-        <div className="sekme kimin">
-          <button className={hediye ? 'secili' : ''} onClick={() => setHediye(true)}>Hediye edeceğim</button>
-          <button className={!hediye ? 'secili' : ''} onClick={() => setHediye(false)}>Kendim için</button>
+        <div className="not-ust">
+          <h2>Notunu iliştir</h2>
+          <div className="kimin-mini" role="group" aria-label="Bu kase kimin için">
+            <button className={hediye ? 'secili' : ''} onClick={() => setHediye(true)}>Hediye</button>
+            <button className={!hediye ? 'secili' : ''} onClick={() => setHediye(false)}>Kendim için</button>
+          </div>
         </div>
-        <label className="etiket">Kart</label>
-        <div className="kartlar">
+        {mod === 'special' && <p className="aciklama">Kasen hazır: atölyemiz figürleri, rengi ve kokuyu senin için seçti. Şimdi sadece sözlerin kaldı.</p>}
+        <div className="kartlar mini" role="radiogroup" aria-label="Kart">
           {KARTLAR.map((k) => (
-            <button key={k.id} className={`kart-secim ${kart === k.id ? 'secili' : ''}`} onClick={() => setKart(k.id)} title={k.aciklama}>
+            <button key={k.id} role="radio" aria-checked={kart === k.id} aria-label={k.ad} className={`kart-secim ${kart === k.id ? 'secili' : ''}`} onClick={() => setKart(k.id)} title={k.ad}>
               <img className="kagit" src={kartOnizleme(k)} alt="" />
-              <b>{k.ad}</b>
-              <small>Dahil</small>
             </button>
           ))}
         </div>
-        <p className="kart-aciklama">{KARTLAR.find((k) => k.id === kart)?.aciklama}</p>
+        {(() => { const sk = KARTLAR.find((k) => k.id === kart); return <p className="kart-aciklama"><b>{sk?.ad}</b> · {sk?.aciklama}</p> })()}
         {hediye ? <div className="iki">
           <label>Kime<input value={kime} maxLength={40} onChange={(e) => setKime(e.target.value)} placeholder="Ayşe" /></label>
           <label>Kimden<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Senin adın" /></label>
@@ -283,8 +281,8 @@ function NotBolumu() {
           <label>Kartın başı<input value="Sevgili kendim," readOnly tabIndex={-1} /></label>
           <label>İmza · adın<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Adın (isteğe bağlı)" /></label>
         </div>}
-        <label className="etiket">Notun <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI} karakter</span></label>
-        <textarea rows={6} value={notMetni} onChange={(e) => yaz(e.target.value)} placeholder={hediye ? 'Kendi cümlelerinle yaz. Atölyemizde kartına el yazısıyla geçirilir.' : 'Kendine söylemek istediğin o cümle… Atölyemizde kartına el yazısıyla geçirilir.'} />
+        <label className="etiket not-etiket">Notun <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI}</span></label>
+        <textarea rows={3} value={notMetni} onChange={(e) => yaz(e.target.value)} placeholder={hediye ? 'Kendi cümlelerinle yaz; kartına el yazısıyla geçirilir.' : 'Kendine söylemek istediğin o cümle…'} />
         <button className="dugme birincil tam" onClick={() => git('sepet')}>Özete geç ↓</button>
       </div>
     </Bolum>
