@@ -14,3 +14,4 @@ CREATE TABLE IF NOT EXISTS siparisler (
   mod TEXT                      -- iyzico | iyzico-test | demo
 );
 CREATE INDEX IF NOT EXISTS siparis_durum ON siparisler (durum, olusturma);
+CREATE TABLE IF NOT EXISTS ayarlar (anahtar TEXT PRIMARY KEY, deger TEXT);

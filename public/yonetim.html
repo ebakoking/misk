@@ -84,6 +84,7 @@ async function yukle() {
   kok.innerHTML = `
   <header><h1>MISK<small>SİPARİŞLER</small></h1>
     <select id="filtre"><option value="">Tümü</option>${veri.durumlar.map((d) => `<option value="${d}" ${d === filtre ? 'selected' : ''}>${DURUM_AD[d]}</option>`).join('')}</select>
+    ${veri.telegram?.bagli ? '<span class="etiket d-odendi">Telegram bağlı</span>' : `<button class="ince" id="tg" title="Önce Telegram'da botuna bir mesaj yaz">Telegram'ı bağla</button>`}
     <button class="ince" id="yenile">Yenile</button><button class="ince" id="cikis">Çıkış</button></header>
   <main>
     <div class="ozet"><div><span>Yeni (ödendi)</span><b>${say('odendi')}</b></div><div><span>Hazırlanıyor</span><b>${say('hazirlaniyor')}</b></div><div><span>Kargoda</span><b>${say('kargoda')}</b></div><div><span>Listelenen ciro</span><b>${tl(ciro)}</b></div></div>
@@ -91,6 +92,12 @@ async function yukle() {
   </main>`
   kok.querySelector('#filtre').onchange = (e) => { filtre = e.target.value; yukle() }
   kok.querySelector('#yenile').onclick = yukle
+  const tg = kok.querySelector('#tg')
+  if (tg) tg.onclick = async () => {
+    tg.disabled = true; tg.textContent = 'Bağlanıyor…'
+    try { const r = await istek('/api/yonetim/telegram-bagla', { method: 'POST' }); alert(`Telegram bağlandı${r.ad ? ` (${r.ad})` : ''}. Deneme mesajı gönderildi.`); yukle() }
+    catch (e) { alert(e.message); tg.disabled = false; tg.textContent = "Telegram'ı bağla" }
+  }
   kok.querySelector('#cikis').onclick = () => { sessionStorage.removeItem('misk-yonetim'); sifre = ''; girisGoster() }
   kok.querySelectorAll('.siparis').forEach((el) => {
     el.querySelector('.kaydet').onclick = async (e) => {

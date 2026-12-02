@@ -26,6 +26,7 @@ export default {
       if (yol.startsWith('/api/yonetim/')) {
         if (!(await yoneticiMi(req, env))) return json({ hata: 'Yetkisiz' }, 401, cors)
         if (req.method === 'GET' && yol === '/api/yonetim/siparisler') return json(await siparisListesi(env, url), 200, cors)
+        if (req.method === 'POST' && yol === '/api/yonetim/telegram-bagla') return json(await telegramBagla(env), 200, cors)
         if (req.method === 'PATCH' && (m = yol.match(/^\/api\/yonetim\/siparis\/([A-Z0-9-]+)$/))) return json(await siparisGuncelle(req, env, m[1]), 200, cors)
       }
       if (yol === '' || yol === '/api') return json({ ad: 'MISK sipariş sunucusu', mod: odemeModu(env) }, 200, cors)
@@ -228,7 +229,8 @@ async function siparisListesi(env, url) {
     ? env.DB.prepare('SELECT * FROM siparisler WHERE durum = ? ORDER BY olusturma DESC LIMIT 300').bind(durum)
     : env.DB.prepare("SELECT * FROM siparisler WHERE durum != 'odeme_bekliyor' OR olusturma > datetime('now','-2 days') ORDER BY olusturma DESC LIMIT 300")
   const { results } = await q.all()
-  return { siparisler: results.map((r) => ({ ...r, gizli: undefined, musteri: JSON.parse(r.musteri || '{}'), sepet: JSON.parse(r.sepet || '[]'), odeme: r.odeme ? JSON.parse(r.odeme) : null })), durumlar: DURUMLAR }
+  const telegram = { token: !!env.TELEGRAM_TOKEN, bagli: !!(await telegramSohbet(env)) }
+  return { telegram, siparisler: results.map((r) => ({ ...r, gizli: undefined, musteri: JSON.parse(r.musteri || '{}'), sepet: JSON.parse(r.sepet || '[]'), odeme: r.odeme ? JSON.parse(r.odeme) : null })), durumlar: DURUMLAR }
 }
 async function siparisGuncelle(req, env, no) {
   const g = await req.json().catch(() => ({}))
@@ -242,8 +244,32 @@ async function siparisGuncelle(req, env, no) {
 }
 
 // ---------------- Telegram ----------------
+// sohbet numarası: TELEGRAM_CHAT gizli değeri ya da panelden "Telegram'ı bağla" ile kaydedilen değer
+async function telegramSohbet(env) {
+  if (env.TELEGRAM_CHAT) return env.TELEGRAM_CHAT
+  const r = await env.DB.prepare("SELECT deger FROM ayarlar WHERE anahtar = 'telegram_sohbet'").first().catch(() => null)
+  return r?.deger || null
+}
+async function telegramGonder(env, sohbet, text) {
+  const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: sohbet, text }) })
+  return r.json().catch(() => ({ ok: false }))
+}
+// bota en son mesaj atan kişinin sohbetini bağlar (bota "merhaba" yazdıktan sonra panelden çağrılır)
+async function telegramBagla(env) {
+  if (!env.TELEGRAM_TOKEN) throw new Hata('Önce TELEGRAM_TOKEN girilmeli')
+  const r = await (await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/getUpdates`)).json().catch(() => ({ ok: false }))
+  if (!r.ok) throw new Hata('Telegram botuna ulaşılamadı: anahtarı kontrol et', 502)
+  const son = [...(r.result || [])].reverse().find((u) => u.message?.chat?.type === 'private')
+  if (!son) throw new Hata('Önce Telegram\'da botuna bir mesaj yaz (örneğin "merhaba"), sonra tekrar dene')
+  const chat = son.message.chat
+  await env.DB.prepare("INSERT INTO ayarlar (anahtar, deger) VALUES ('telegram_sohbet', ?) ON CONFLICT(anahtar) DO UPDATE SET deger = excluded.deger").bind(String(chat.id)).run()
+  const g = await telegramGonder(env, chat.id, '🕯 MISK sipariş bildirimleri bağlandı. Her ödenen sipariş buraya gelecek.')
+  if (!g.ok) throw new Hata('Mesaj gönderilemedi', 502)
+  return { tamam: true, ad: [chat.first_name, chat.last_name].filter(Boolean).join(' ') }
+}
 async function telegramBildir(env, s) {
-  if (!env.TELEGRAM_TOKEN || !env.TELEGRAM_CHAT) return
+  const sohbet = env.TELEGRAM_TOKEN && (await telegramSohbet(env))
+  if (!sohbet) return
   const m = s.musteri
   const satirlar = [
     `🕯 Yeni sipariş · ${s.no}`,
@@ -253,7 +279,5 @@ async function telegramBildir(env, s) {
     ...s.sepet.map((x) => `• ${x.miktar}× ${x.konseptAd || x.konsept} · Story N° ${String(x.storyNo).padStart(6, '0')} · ${x.figurler.map((f) => f.id).join(', ')} · koku: ${x.koku || '-'} · kart: ${x.kart || '-'}`),
     m.video ? '🎬 Hazırlanış videosu istiyor' : '',
   ].filter(Boolean)
-  try {
-    await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT, text: satirlar.join('\n') }) })
-  } catch (e) { console.error('telegram', e) }
+  try { await telegramGonder(env, sohbet, satirlar.join('\n')) } catch (e) { console.error('telegram', e) }
 }
