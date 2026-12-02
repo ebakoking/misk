@@ -42,6 +42,20 @@ function Bolum({ id, children, hiza = 'orta' }) {
   )
 }
 
+// sitenin alt bilgisi: yasal sayfalar ve güvenli ödeme (iyzico üye işyeri koşulu)
+function AltBilgi() {
+  const b = [['mesafeli-satis', 'Mesafeli satış sözleşmesi'], ['on-bilgilendirme', 'Ön bilgilendirme'], ['iade', 'İade ve cayma'], ['kvkk', 'KVKK']]
+  return (
+    <footer className="alt-bilgi">
+      <nav aria-label="Yasal bilgiler">
+        {b.map(([d, ad]) => <a key={d} href={yol(`/yasal/${d}.html`)} target="_blank" rel="noopener">{ad}</a>)}
+      </nav>
+      <p className="alt-odeme"><span className="iyzico-yazi">iyzico</span> ile güvenli ödeme · Visa · Mastercard · Troy · Amex</p>
+      <p className="alt-telif">© {new Date().getFullYear()} MISK Candle Atelier</p>
+    </footer>
+  )
+}
+
 function KonseptBolumu() {
   const { konsept, setKonsept, specialSec } = useStudio()
   const k = KONSEPTLER[konsept]
@@ -318,6 +332,7 @@ function SepetBolumu() {
       </div>
       <PaketVitrini s={s} kart={kart} />
       <Paylas acik={paylasAcik} kapat={() => setPaylasAcik(false)} />
+      <AltBilgi />
     </Bolum>
   )
 }
