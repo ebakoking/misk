@@ -145,8 +145,14 @@ function urunVideo() {
 const bos = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); bos.needsUpdate = true
 const maskeYolu = (kare) => (kare ? kare.replace('_g.jpg', '_m.png') : URUN.maske)
 // bütün kareleri önceden yükle: geçişte yükleme/takılma olmasın
+// diğer kareler ilk açılışı geciktirmesin: sayfa açıldıktan sonra boşta yüklenir
 export function onYukle(kareler) {
-  useLoader.preload(THREE.TextureLoader, [URUN.sonukBolge, URUN.sonuk, URUN.maske, ...kareler.flatMap((k) => [k, maskeYolu(k)])])
+  useLoader.preload(THREE.TextureLoader, [URUN.sonukBolge, URUN.sonuk, URUN.maske])
+  const yukle = () => useLoader.preload(THREE.TextureLoader, kareler.flatMap((k) => [k, maskeYolu(k)]))
+  if (typeof window === 'undefined') return
+  const bekle = () => (window.requestIdleCallback ? window.requestIdleCallback(yukle, { timeout: 6000 }) : setTimeout(yukle, 2500))
+  if (document.readyState === 'complete') setTimeout(bekle, 2500)
+  else window.addEventListener('load', () => setTimeout(bekle, 2500), { once: true })
 }
 
 // mum yüzeyi: nokta (sol-üst köken uv) elipsin içinde mi (pay: kenardan içeri, yükseklik birimi)
@@ -534,7 +540,7 @@ function FigurKatmani({ etkilesim, yanik }) {
 
 // yanik: alev; saydam: görünürlük; faz: salınım; kare: konsept/renk karesi; parlak: son adımlarda daha aydınlık
 // figurler: kendi tasarımda kullanıcının figürleri; etkilesim: figür adımında yerleştirme
-export default function UrunVideo({ yanik = false, saydam = 1, faz = 0, kare = null, parlak = false, figurler = false, etkilesim = false }) {
+export default function UrunVideo({ ad, yanik = false, saydam = 1, faz = 0, kare = null, parlak = false, figurler = false, etkilesim = false }) {
   const [sonukB, kareTex, maske] = useLoader(THREE.TextureLoader, [URUN.sonukBolge, kare ?? URUN.sonuk, maskeYolu(kare)])
   for (const t of [sonukB, kareTex]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8 }
   const gl = useThree((s) => s.gl)
@@ -588,7 +594,7 @@ export default function UrunVideo({ yanik = false, saydam = 1, faz = 0, kare = n
   })
   return (
     <group>
-      <group ref={ref}>
+      <group ref={ref} name={ad}>
         <mesh renderOrder={30}>
           <planeGeometry args={[1, 1]} />
           <shaderMaterial vertexShader={vs} fragmentShader={fs} uniforms={u} transparent depthWrite={false} toneMapped={false} />

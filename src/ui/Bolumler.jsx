@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useStudio, kaseOlcusu } from '../store'
 import {
   KONSEPTLER, FIGUR_ADLARI, MUM_RENKLERI, KASE_RENKLERI, KASELER, KOKULAR, KARTLAR,
@@ -56,6 +57,22 @@ function AltBilgi() {
   )
 }
 
+// konsept geçişinde hafif kararma, ortadaki kasenin mumları yanınca sıcak bir aydınlanma
+function KonseptIsigi() {
+  const [yanik, setYanik] = useState(true)
+  useEffect(() => {
+    const d = (e) => setYanik(!!e.detail)
+    window.addEventListener('misk-mum', d)
+    return () => window.removeEventListener('misk-mum', d)
+  }, [])
+  return (
+    <>
+      <div className={`perde-karart ${yanik ? '' : 'acik'}`} aria-hidden />
+      <div className={`perde-isik ${yanik ? 'acik' : ''}`} aria-hidden />
+    </>
+  )
+}
+
 function KonseptBolumu() {
   const { konsept, setKonsept, specialSec } = useStudio()
   const k = KONSEPTLER[konsept]
@@ -63,6 +80,7 @@ function KonseptBolumu() {
   const kendim = () => { useStudio.getState().yeniTasarim(); git('kase') }
   return (
     <Bolum id="konsept">
+      <KonseptIsigi />
       <div className="konsept-ust">
         <p className="ust-yazi"><span className="cizgi" />Misk Candle Special<span className="cizgi" /></p>
         <h1><span className="satir">Her kase,</span><span className="satir"><em>sana özel</em> bir hikâye</span></h1>
@@ -174,7 +192,7 @@ function FigurBolumu() {
       {s.mod !== 'special' && <UstGorunum />}
       <div className="panel yan genis">
         <p className="adim-no">Adım 2 / 5 · {k.en}</p>
-        <h2>Figürlerini diz</h2>
+        <h2>Figürlerini diz <small className="h2-sayac">{s.figurler.length} / {s.kaseAdet}</small></h2>
         <p className="aciklama">
           {dolu ? 'Kasen tamam. Bir figüre dokunup rengini değiştirebilir, başka yuvaya taşıyabilirsin.'
             : 'Figüre dokun, sıradaki yuvaya otursun; ya da kasedeki istediğin yuvaya sürükle. Her figür yaklaşık 3 cm.'}
@@ -189,12 +207,20 @@ function FigurBolumu() {
             <FigurKarti key={f} id={f} />
           ))}
         </div>
-        <label className="etiket">{secili ? `${FIGUR_ADLARI[secili.id]} rengi` : 'Figür rengi'}</label>
-        <div className="mum-renkleri">
-          {paletBul(k.id).figur.map((r) => (
-            <button key={r.r} title={r.ad} aria-label={r.ad} className={aktifRenk === r.r ? 'secili' : ''} style={{ '--r': r.r }}
-              onClick={() => (secili ? s.figurBoya(secili.uid, r.r) : s.setEldeRenk(r.r))} />
-          ))}
+        <div className="figur-alt">
+          <div className="figur-renk">
+            <label className="etiket">{secili ? `${FIGUR_ADLARI[secili.id]} rengi` : 'Figür rengi'}</label>
+            <div className="mum-renkleri">
+              {paletBul(k.id).figur.map((r) => (
+                <button key={r.r} title={r.ad} aria-label={r.ad} className={aktifRenk === r.r ? 'secili' : ''} style={{ '--r': r.r }}
+                  onClick={() => (secili ? s.figurBoya(secili.uid, r.r) : s.setEldeRenk(r.r))} />
+              ))}
+            </div>
+          </div>
+          <div className="satir">
+            {s.figurler.length > 0 && <button className="dugme metin" onClick={s.temizle}>Boşalt</button>}
+            <button className="dugme birincil" onClick={() => git('koku')}>Kokuya geç ↓</button>
+          </div>
         </div>
         {secili && (
           <div className="secili-arac">
@@ -202,10 +228,6 @@ function FigurBolumu() {
             <button onClick={() => s.figurSil(secili.uid)}>Kaldır</button>
           </div>
         )}
-        <div className="satir">
-          {s.figurler.length > 0 && <button className="dugme metin" onClick={s.temizle}>Kaseyi boşalt</button>}
-          <button className="dugme birincil" onClick={() => git('koku')}>Kokuya geç ↓</button>
-        </div>
       </div>
     </Bolum>
   )
@@ -249,11 +271,54 @@ function KokuBolumu() {
   )
 }
 
-function NotBolumu() {
-  const { kart, setKart, notMetni, setNot, kime, setKime, kimden, setKimden, mod, konsept, hediye, setHediye } = useStudio()
-  // her harf ve her boşluk sayılır (Türkçe karakterler dahil, emoji tek karakter)
+// not yazma penceresi: ekranın üstünde sabit; arkadaki sayfa kilitli (telefon klavyesi açılınca düzen bozulmaz)
+function NotPenceresi({ kapat }) {
+  const { notMetni, setNot, kime, setKime, kimden, setKimden, hediye } = useStudio()
   const karakter = [...notMetni].length
   const yaz = (t) => setNot([...t].slice(0, NOT_KARAKTER_SINIRI).join(''))
+  useEffect(() => {
+    const y = window.scrollY
+    const h = document.documentElement
+    h.classList.add('not-yaziyor')
+    document.body.style.top = `-${y}px`
+    return () => {
+      h.classList.remove('not-yaziyor')
+      document.body.style.top = ''
+      window.scrollTo(0, y)
+    }
+  }, [])
+  return createPortal(
+    <div className="not-pencere-perde" onClick={kapat}>
+      <div className="not-pencere" role="dialog" aria-modal="true" aria-label="Notunu yaz" onClick={(e) => e.stopPropagation()}>
+        <div className="not-pencere-ust">
+          <b>Notunu yaz</b>
+          <button className="dugme birincil" onClick={kapat}>Tamam</button>
+        </div>
+        {hediye ? (
+          <div className="iki">
+            <label>Kime<input value={kime} maxLength={40} onChange={(e) => setKime(e.target.value)} placeholder="Ayşe" /></label>
+            <label>Kimden<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Senin adın" /></label>
+          </div>
+        ) : (
+          <div className="iki tek">
+            <label>Kartın başı<input value="Sevgili kendim," readOnly tabIndex={-1} /></label>
+            <label>İmza · adın<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="İsteğe bağlı" /></label>
+          </div>
+        )}
+        <label className="etiket not-etiket">Notun <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI}</span></label>
+        <textarea autoFocus rows={4} value={notMetni} onChange={(e) => yaz(e.target.value)}
+          placeholder={hediye ? 'Kendi cümlelerinle yaz; kartına el yazısıyla geçirilir.' : 'Kendine söylemek istediğin o cümle…'} />
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function NotBolumu() {
+  const { kart, setKart, notMetni, kime, kimden, mod, konsept, hediye, setHediye } = useStudio()
+  // her harf ve her boşluk sayılır (Türkçe karakterler dahil, emoji tek karakter)
+  const karakter = [...notMetni].length
+  const [yaziAcik, setYaziAcik] = useState(false)
   return (
     <Bolum id="not" hiza="sol">
       <div className="panel yan">
@@ -274,15 +339,12 @@ function NotBolumu() {
           ))}
         </div>
         {(() => { const sk = KARTLAR.find((k) => k.id === kart); return <p className="kart-aciklama"><b>{sk?.ad}</b> · {sk?.aciklama}</p> })()}
-        {hediye ? <div className="iki">
-          <label>Kime<input value={kime} maxLength={40} onChange={(e) => setKime(e.target.value)} placeholder="Ayşe" /></label>
-          <label>Kimden<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Senin adın" /></label>
-        </div> : <div className="iki tek">
-          <label>Kartın başı<input value="Sevgili kendim," readOnly tabIndex={-1} /></label>
-          <label>İmza · adın<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Adın (isteğe bağlı)" /></label>
-        </div>}
-        <label className="etiket not-etiket">Notun <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI}</span></label>
-        <textarea rows={3} value={notMetni} onChange={(e) => yaz(e.target.value)} placeholder={hediye ? 'Kendi cümlelerinle yaz; kartına el yazısıyla geçirilir.' : 'Kendine söylemek istediğin o cümle…'} />
+        <button className="not-onizleme" onClick={() => setYaziAcik(true)}>
+          <span className="not-hitap">{hediye ? (kime.trim() ? `Sevgili ${kime.trim()},` : 'Kime yazıyorsun?') : 'Sevgili kendim,'}</span>
+          <em>{notMetni.trim() || 'Notunu yazmak için dokun…'}</em>
+          <small><span>{kimden.trim() ? `— ${kimden.trim()}` : hediye ? 'İmza: senin adın' : ''}</span><span>{karakter} / {NOT_KARAKTER_SINIRI} · ✎ Yaz</span></small>
+        </button>
+        {yaziAcik && <NotPenceresi kapat={() => setYaziAcik(false)} />}
         <button className="dugme birincil tam" onClick={() => git('sepet')}>Özete geç ↓</button>
       </div>
     </Bolum>

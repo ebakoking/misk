@@ -818,3 +818,51 @@ html.yaziyor { scroll-snap-type: none !important; }
 }
 #b-not .not-etiket span { display: inline; margin: 0; }
 .not-ust h2 { white-space: nowrap; font-size: clamp(21px, 2.1vw, 30px); }
+/* not önizlemesi (panelde) ve sabit yazma penceresi */
+.not-onizleme { display: grid; gap: 4px; width: 100%; text-align: left; margin-top: 10px; padding: 12px 14px; border: 1px dashed rgba(217,180,122,.45); border-radius: 6px; background: rgba(242,232,218,.04); color: var(--krem); cursor: text; }
+.not-onizleme .not-hitap { font-family: 'Pinyon Script', var(--serif); font-size: 20px; color: var(--altin-acik, #e8c48a); }
+.not-onizleme em { font-family: var(--serif); font-size: 15px; line-height: 1.4; color: var(--krem); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.not-onizleme small { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--soluk); }
+html.not-yaziyor, html.not-yaziyor body { overflow: hidden; }
+html.not-yaziyor body { position: fixed; left: 0; right: 0; width: 100%; }
+.not-pencere-perde { position: fixed; inset: 0; z-index: 90; background: rgba(10,4,6,.55); backdrop-filter: blur(4px); display: flex; align-items: flex-start; justify-content: center; padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
+.not-pencere { width: min(460px, 100%); background: #1c0f12; border: 1px solid var(--cizgi); border-radius: 10px; padding: 14px; display: grid; gap: 8px; color: var(--krem); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.not-pencere-ust { display: flex; align-items: center; justify-content: space-between; }
+.not-pencere-ust b { font-family: var(--serif); font-size: 20px; font-weight: 500; }
+.not-pencere-ust .dugme { padding: 8px 18px; }
+.not-pencere .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.not-pencere .iki label { display: grid; gap: 4px; font-size: 11px; color: var(--soluk); }
+.not-pencere input, .not-pencere textarea { font-size: 16px; background: rgba(242,232,218,.06); border: 1px solid var(--cizgi); color: var(--krem); border-radius: 6px; padding: 9px 10px; font-family: inherit; }
+.not-pencere textarea { height: 120px; resize: none; font-family: var(--serif); font-size: 17px; line-height: 1.45; }
+.not-pencere .not-etiket { display: flex; justify-content: space-between; margin: 2px 0 0; }
+.cekmece .alan input, .cekmece .alan textarea, .bolum input, .bolum textarea { font-size: 16px; }
+/* figür adımı: renkler ve düğme tek satırda; telefonda tahta + panel tek ekranda */
+.figur-alt { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.figur-alt .etiket { margin: 0 0 6px; }
+.figur-alt .mum-renkleri { margin: 0; }
+.figur-alt .satir { margin: 0; display: flex; gap: 6px; align-items: center; }
+.h2-sayac { display: none; font-family: Inter, system-ui, sans-serif; font-size: 12px; color: var(--altin); letter-spacing: .08em; margin-left: 6px; vertical-align: middle; }
+@media (max-width: 760px) {
+  #b-figur .panel { max-height: 52svh; padding: 12px 12px 10px; }
+  #b-figur .adim-no, #b-figur .sayac, #b-figur .secili-arac { display: none; }
+  #b-figur h2 { font-size: 20px; margin-bottom: 8px; }
+  .h2-sayac { display: inline; }
+  .figur-kart { padding: 2px 1px 3px; }
+  .figur-kart img { width: 70%; }
+  .figur-alt { margin-top: 8px; }
+  .figur-alt .etiket { display: none; }
+  #b-figur .mum-renkleri button { width: 26px; height: 26px; }
+  #b-figur .figur-alt .dugme.birincil { padding: 10px 14px; font-size: 13px; }
+  #b-figur .figur-alt .dugme.metin { padding: 6px 4px; font-size: 12px; }
+  .ust-gorunum { top: calc(env(safe-area-inset-top) + 112px); gap: 4px; }
+  .ust-kase { width: min(100%, calc((100svh - 52svh - 150px) * 1.85)) !important; }
+  .ust-gorunum .ust-ipucu { display: none; }
+}
+.figur-alt .dugme { white-space: nowrap; }
+/* konsept: geçişte kararma, mum yanınca aydınlanma */
+.perde-karart, .perde-isik { position: absolute; inset: 0; pointer-events: none; z-index: -1; opacity: 0; }
+.perde-karart { background: radial-gradient(ellipse at 50% 45%, rgba(6,2,4,.28), rgba(6,2,4,.5) 75%); transition: opacity .45s ease; }
+.perde-karart.acik { opacity: 1; }
+.perde-isik { background: radial-gradient(ellipse 55% 45% at 50% 40%, rgba(255,196,120,.26), rgba(255,170,90,.08) 55%, transparent 75%); mix-blend-mode: screen; transition: opacity 1.6s ease .25s; }
+.perde-isik.acik { opacity: 1; animation: mumNefes 4.5s ease-in-out 2s infinite; }
+@keyframes mumNefes { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }

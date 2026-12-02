@@ -161,15 +161,14 @@ export default function IpekArkaPlan() {
   const bekleyen = useRef(null)
   const onceki = useRef(anahtar)
   useEffect(() => {
-    // bütün koleksiyonların fon görselleri baştan yüklenir: geçişte boş/palet karesi görünmez
-    KONSEPTLER.forEach((k) => gorselYukle(k.tema?.gorsel))
-    gorselYukle(ATOLYE.gorsel)
+    // diğer koleksiyonların fon görselleri açılıştan hemen sonra yüklenir (ilk açılışı bekletmez; geçişte hazır olur)
+    const ertele = setTimeout(() => { KONSEPTLER.forEach((k) => gorselYukle(k.tema?.gorsel)); gorselYukle(ATOLYE.gorsel) }, 1800)
     const t = temaBul(adim, konsept)
     const tex = gorselYukle(t.gorsel)
     if (tex) uniforms.uTex1.value = tex
     const hareket = (e) => hedefFare.current.set(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight)
     window.addEventListener('pointermove', hareket)
-    return () => window.removeEventListener('pointermove', hareket)
+    return () => { clearTimeout(ertele); window.removeEventListener('pointermove', hareket) }
   }, [])
   useEffect(() => {
     if (onceki.current === anahtar) return

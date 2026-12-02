@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, ContactShadows } from '@react-three/drei'
 import * as THREE from 'three'
@@ -155,6 +155,59 @@ function KokuDumani({ gorunur, renk }) {
   ) : null
 }
 
+// Telefonda kase, üst menünün altı ile adım panelinin üstü arasındaki boş alana tam sığar.
+// Panel büyürse (koku hikâyesi açılınca gibi) kase kendiliğinden küçülüp yukarı kayar; hiçbir zaman panelin altında kalmaz.
+const CERCEVE_ADIMLAR = ['kase', 'koku', 'not']
+const _v = new THREE.Vector3()
+function MobilCerceve({ adim }) {
+  const { camera, size, scene } = useThree()
+  const d = useRef({ s: 1, x: 0, y: 0, bant: null, sayac: 0 })
+  useEffect(() => () => { camera.clearViewOffset(); camera.updateProjectionMatrix() }, [camera])
+  useFrame((_, dt) => {
+    const dar = size.width / size.height < 1
+    const o = d.current
+    const etkin = dar && CERCEVE_ADIMLAR.includes(adim)
+    // boş alanı her 10 karede bir ölç (düzen ölçümü pahalı)
+    if (etkin && (o.sayac++ % 10 === 0 || !o.bant)) {
+      const sec = document.getElementById(`b-${adim}`)
+      const panel = sec?.querySelector('.panel')
+      const ust = document.querySelector('header.ust')
+      if (sec && panel) {
+        const pTop = panel.getBoundingClientRect().top - sec.getBoundingClientRect().top // bölüm içindeki yeri (kaydırmadan bağımsız)
+        const hAlt = ust ? ust.getBoundingClientRect().bottom : 100
+        o.bant = [hAlt + 6, Math.min(pTop, size.height) - 8]
+      }
+    }
+    const obj = scene.getObjectByName('urunKare')
+    let hs = 1, hx = 0, hy = 0
+    if (etkin && o.bant && obj) {
+      // kasenin ekrandaki kutusu (görünüm kaydırması olmadan)
+      camera.clearViewOffset(); camera.updateProjectionMatrix()
+      obj.updateWorldMatrix(true, false)
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+      for (const [lx, ly] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+        _v.set(lx, ly, 0).applyMatrix4(obj.matrixWorld).project(camera)
+        const px = (_v.x * 0.5 + 0.5) * size.width, py = (-_v.y * 0.5 + 0.5) * size.height
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py)
+      }
+      const kaseH = (y1 - y0) * 0.62 // karenin kaseyle dolu kısmı
+      const kaseMerkez = (y0 + y1) / 2
+      const [b0, b1] = o.bant
+      const bantH = Math.max(60, b1 - b0)
+      hs = Math.min(1, (bantH * 0.92) / kaseH)
+      const istenen = (b0 + b1) / 2
+      hx = (x0 + x1) / 2 - size.width / (2 * hs)
+      hy = kaseMerkez - istenen / hs
+    }
+    const k = 1 - Math.exp(-dt * 6)
+    o.s += (hs - o.s) * k; o.x += (hx - o.x) * k; o.y += (hy - o.y) * k
+    if (!etkin && Math.abs(o.s - 1) < 0.002 && Math.abs(o.y) < 0.5 && Math.abs(o.x) < 0.5) { if (camera.view?.enabled) { camera.clearViewOffset(); camera.updateProjectionMatrix() } return }
+    camera.setViewOffset(size.width, size.height, o.x, o.y, size.width / o.s, size.height / o.s)
+    camera.updateProjectionMatrix()
+  })
+  return null
+}
+
 export default function Sahne() {
   const s = useStudio()
   const k = KONSEPTLER[s.konsept]
@@ -171,12 +224,13 @@ export default function Sahne() {
     <>
       <ambientLight intensity={0.08} color={konseptte ? k.tema.isik : "#fff3e6"} />
       <MumIsigi renk="#ffb070" />
+      <MobilCerceve adim={s.adim} />
       <directionalLight
         position={[0.2, 0.55, 0.25]}
         intensity={1.0}
         color="#fff4ea"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-0.3}
         shadow-camera-right={0.3}
         shadow-camera-top={0.45}
@@ -202,7 +256,7 @@ export default function Sahne() {
       {/* gerçek fotoğraf kase: Special'da tüm adımlarda konseptin kasesi, kendi tasarımda renk adımında seçilen renk */}
       {fotoKase && (
         <NotDengesi not={s.adim === 'not'} gizle={s.adim === 'sepet'} mobilGizle={s.adim === 'figur' && s.mod !== 'special'}>
-          <UrunVideo key={kareYolu ?? 'sonuk'} kare={kareYolu} yanik={s.adim !== 'figur'} parlak={s.adim === 'not' || s.adim === 'sepet'} saydam={s.adim === 'sepet' ? 0 : 1}
+          <UrunVideo ad="urunKare" key={kareYolu ?? 'sonuk'} kare={kareYolu} yanik={s.adim !== 'figur'} parlak={s.adim === 'not' || s.adim === 'sepet'} saydam={s.adim === 'sepet' ? 0 : 1}
             figurler={s.mod !== 'special'} etkilesim={s.adim === 'figur' && s.mod !== 'special'} />
         </NotDengesi>
       )}

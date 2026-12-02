@@ -30,7 +30,8 @@ export default function App() {
       <div className="tuval">
         <Canvas
           shadows
-          dpr={[1, 2]}
+          dpr={[1, typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 1.5 : 1.75]}
+          performance={{ min: 0.6 }}
           camera={{ position: [0, 0.24, 0.74], fov: 32, near: 0.01, far: 5 }}
           gl={{ antialias: true, alpha: false, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.92, preserveDrawingBuffer: import.meta.env.DEV }}
           style={{ touchAction: 'pan-y' }}

@@ -16,6 +16,9 @@ function icKaydirilabilir(el, yon) {
 
 export function useSayfaKaydir() {
   useEffect(() => {
+    // her açılış ilk adımdan başlar (tarayıcı eski kaydırma yerini iki adımın arasına geri getirmesin)
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+    if (!location.hash) window.scrollTo(0, 0)
     const masaustu = window.matchMedia('(min-width: 761px) and (pointer: fine)')
     let kilit = 0
     let birikim = 0
@@ -70,9 +73,9 @@ export function useSayfaKaydir() {
     const yaziMi = (el) => !!el && /INPUT|TEXTAREA|SELECT/.test(el.tagName)
     const odak = (e) => { if (yaziMi(e.target)) { yazarken = true; document.documentElement.classList.add('yaziyor') } }
     const odakBitti = () => { yazarken = false; boyDegisti = performance.now() + 900; document.documentElement.classList.remove('yaziyor') }
-    const boyut = () => { boyDegisti = performance.now() + 900 }
+    const boyut = () => { boyDegisti = performance.now() + 900; clearTimeout(bekle); bekle = setTimeout(otur, 1000) }
     const otur = () => {
-      if (yazarken || yaziMi(document.activeElement) || performance.now() < boyDegisti) return
+      if (yazarken || yaziMi(document.activeElement) || performance.now() < boyDegisti || document.documentElement.classList.contains('not-yaziyor')) return
       if (masaustu.matches || dokunuyor || performance.now() < kilit) return
       if (document.querySelector('.cekmece.acik, .paylas-arka')) return
       const y = window.scrollY
