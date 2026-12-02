@@ -50,7 +50,7 @@ function AltBilgi() {
       <nav aria-label="Yasal bilgiler">
         {b.map(([d, ad]) => <a key={d} href={yol(`/yasal/${d}.html`)} target="_blank" rel="noopener">{ad}</a>)}
       </nav>
-      <p className="alt-odeme"><span className="iyzico-yazi">iyzico</span> ile güvenli ödeme · Visa · Mastercard · Troy · Amex</p>
+      <img className="alt-odeme" src={yol('/odeme/logo_band_colored.svg')} alt="iyzico ile Öde · Mastercard · Visa · American Express · Troy" width="420" height="24" loading="lazy" />
       <p className="alt-telif">© {new Date().getFullYear()} MISK Candle Atelier</p>
     </footer>
   )
@@ -467,6 +467,7 @@ export function SepetCekmecesi() {
             <button className="dugme birincil tam odeme-dugme" disabled={!teslimatTamam || !onay || gonderiliyor} onClick={ode}>
               {gonderiliyor ? 'Güvenli ödeme sayfası açılıyor…' : `Güvenli ödeme · ${TL(toplam)}`}
             </button>
+            <img className="odeme-logo" src={yol('/odeme/logo_band_colored.svg')} alt="iyzico ile Öde · Mastercard · Visa · American Express · Troy" />
             <p className="guven">Kart bilgilerin iyzico'nun güvenli ödeme sayfasında girilir; MISK kart bilgisi görmez ve saklamaz.</p>
           </div>
         )}

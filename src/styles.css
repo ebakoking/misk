@@ -671,3 +671,6 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
   .alt-bilgi { padding: 10px 16px 12px; justify-content: center; text-align: center; font-size: 11px; }
   .alt-bilgi nav { justify-content: center; }
 }
+.alt-bilgi img.alt-odeme { height: 20px; width: auto; display: block; }
+.cekmece .odeme-logo { height: 18px; width: auto; justify-self: center; opacity: .9; margin-top: 2px; }
+@media (max-width: 760px) { .alt-bilgi img.alt-odeme { height: 16px; } }
