@@ -159,7 +159,7 @@ export function kartCiz(c, kart, { kime = '', metin = '', kimden = '', storyNo =
   g.beginPath(); g.moveTo(W / 2, 247); g.lineTo(W / 2 + 4.5, 252); g.lineTo(W / 2, 257); g.lineTo(W / 2 - 4.5, 252); g.closePath(); g.fill()
 
   g.fillStyle = kart.yazi
-  const ornek = hediye ? 'Notunu buraya yazacağız: kendi cümlelerinle, en fazla 600 karakter.' : 'Kendine söylemek istediğin o cümleyi buraya yaz; her yandığında sana hatırlatsın.'
+  const ornek = hediye ? 'Notunu buraya yazacağız: kendi cümlelerinle, en fazla 180 karakter.' : 'Kendine söylemek istediğin o cümleyi buraya yaz; her yandığında sana hatırlatsın.'
   const govde = metin?.trim() || ornek
   const ust = 284, alt = H - 205, genis = W - 150
   let boyut = 40, satirlar = []

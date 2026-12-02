@@ -102,7 +102,7 @@ function sepetDogrula(sepet) {
     kaseRengi: metin(x.kaseRengi, 20),
     figurler: (Array.isArray(x.figurler) ? x.figurler : []).slice(0, 9).map((f) => ({ id: metin(f.id, 40), renk: metin(f.renk, 20), yuva: Number.isInteger(f.yuva) ? f.yuva : null })),
     koku: metin(x.koku, 40), kart: metin(x.kart, 40),
-    not: metin(x.not, 600), kime: metin(x.kime, 40), kimden: metin(x.kimden, 40),
+    not: metin(x.not, 180), kime: metin(x.kime, 40), kimden: metin(x.kimden, 40),
     miktar: Math.max(1, Math.min(EN_FAZLA_KASE, Math.trunc(+x.miktar || 1))),
   }))
   const adet = kalemler.reduce((a, x) => a + x.miktar, 0)
@@ -167,7 +167,8 @@ async function iyzicoDonus(req, env, url) {
   if (s.durum !== 'odeme_bekliyor') return yonlendir(env, s, s.durum === 'odeme_basarisiz' ? 'hata' : 'ok')
   // sonuç tarayıcıdan gelen veriye değil, iyzico'ya sorularak doğrulanır
   const r = await iyzico(env, '/payment/iyzipos/checkoutform/auth/ecom/detail', { locale: 'tr', conversationId: no, token })
-  const tamam = r.status === 'success' && r.paymentStatus === 'SUCCESS' && r.basketId === no && Math.abs(+r.paidPrice - s.tutar) < 0.01
+  // taksitte müşterinin ödediği tutar (paidPrice) vade farkıyla artabilir; sepet tutarı (price) bizim fiyatımızla aynı olmalı
+  const tamam = r.status === 'success' && r.paymentStatus === 'SUCCESS' && r.basketId === no && Math.abs(+r.price - s.tutar) < 0.01 && +r.paidPrice >= s.tutar - 0.01
   if (!tamam) {
     await durumYaz(env, no, 'odeme_basarisiz', { hata: r.errorMessage || r.paymentStatus, kod: r.errorCode })
     return yonlendir(env, s, 'hata')

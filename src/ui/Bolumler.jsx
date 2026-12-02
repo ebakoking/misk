@@ -228,7 +228,7 @@ function NotBolumu() {
           <label>Kartın başı<input value="Sevgili kendim," readOnly tabIndex={-1} /></label>
           <label>İmza · adın<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Adın (isteğe bağlı)" /></label>
         </div>}
-        <label className="etiket">Not <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI} karakter</span></label>
+        <label className="etiket">Notun <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI} karakter</span></label>
         <textarea rows={6} value={notMetni} onChange={(e) => yaz(e.target.value)} placeholder={hediye ? 'Kendi cümlelerinle yaz. Atölyemizde kartına el yazısıyla geçirilir.' : 'Kendine söylemek istediğin o cümle… Atölyemizde kartına el yazısıyla geçirilir.'} />
         <button className="dugme birincil tam" onClick={() => git('sepet')}>Özete geç ↓</button>
       </div>

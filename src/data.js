@@ -87,7 +87,7 @@ export const KARTLAR = [
   { id: 'siyah', ad: 'Siyah & yaldız kenar', aciklama: 'Kalın siyah karton, kenarı altın yaldızlı', zemin: '#141213', yazi: '#efe6d6', vurgu: '#d6b470', koyu: true, varakYazi: true, fiyat: 0 },
 ]
 // not kartı: harfler ve boşluklar dahil en fazla bu kadar karakter (kartta zarif, okunur boyutta kalır)
-export const NOT_KARAKTER_SINIRI = 600
+export const NOT_KARAKTER_SINIRI = 180
 
 // Sahne temaları: a = en derin ton, b = ipek kıvrımların orta tonu, c = metalik ışık (vurgu),
 // isik = sahne ışığı, parcacik = ortam efekti, gorsel = Higgsfield arka planı (varsa)
