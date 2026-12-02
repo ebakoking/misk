@@ -570,7 +570,7 @@ export default function UrunVideo({ ad, yanik = false, saydam = 1, faz = 0, kare
     if (oncekiYanik.current && !yanik && u.uYanik.value > 0.5) u.uDuman.value = 1
     oncekiYanik.current = yanik
     u.uDuman.value = Math.max(0, u.uDuman.value - dt / 3.2)
-    u.uYanik.value = THREE.MathUtils.damp(u.uYanik.value, yanik ? 1 : 0, yanik ? 1.4 : 4.5, dt)
+    u.uYanik.value = THREE.MathUtils.damp(u.uYanik.value, yanik ? 1 : 0, yanik ? 2.4 : 4.5, dt)
     u.uSaydam.value = THREE.MathUtils.damp(u.uSaydam.value, saydam, 5, dt)
     u.uParlak.value = THREE.MathUtils.damp(u.uParlak.value, parlak ? 1 : 0, 3, dt)
     const w = GENISLIK / URUN.gen, h = w / URUN.oran

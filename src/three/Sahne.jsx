@@ -151,7 +151,7 @@ function KaseDonen({ children }) {
 
 function KokuDumani({ gorunur, renk }) {
   return gorunur ? (
-    <Parcaciklar tur="buhar" renk={renk} adet={90} kutu={[0.14, 0.22, 0.06]} merkez={[0, 0.15, 0]} />
+    <Parcaciklar tur="buhar" renk={renk} adet={55} kutu={[0.1, 0.2, 0.04]} merkez={[0, 0.13, 0]} />
   ) : null
 }
 
@@ -168,12 +168,13 @@ function MobilCerceve({ adim }) {
     const o = d.current
     const etkin = dar && CERCEVE_ADIMLAR.includes(adim)
     // boş alanı her 10 karede bir ölç (düzen ölçümü pahalı)
-    if (etkin && (o.sayac++ % 10 === 0 || !o.bant)) {
+    if (etkin && (o.sayac++ % 6 === 0 || !o.bant)) {
       const sec = document.getElementById(`b-${adim}`)
       const panel = sec?.querySelector('.panel')
       const ust = document.querySelector('header.ust')
       if (sec && panel) {
-        const pTop = panel.getBoundingClientRect().top - sec.getBoundingClientRect().top // bölüm içindeki yeri (kaydırmadan bağımsız)
+        const sabit = document.documentElement.classList.contains('not-odak')
+        const pTop = sabit ? panel.getBoundingClientRect().top : panel.getBoundingClientRect().top - sec.getBoundingClientRect().top // bölüm içindeki yeri (kaydırmadan bağımsız)
         const hAlt = ust ? ust.getBoundingClientRect().bottom : 100
         o.bant = [hAlt + 6, Math.min(pTop, size.height) - 8]
       }
@@ -181,23 +182,28 @@ function MobilCerceve({ adim }) {
     const obj = scene.getObjectByName('urunKare')
     let hs = 1, hx = 0, hy = 0
     if (etkin && o.bant && obj) {
-      // kasenin ekrandaki kutusu (görünüm kaydırması olmadan)
       camera.clearViewOffset(); camera.updateProjectionMatrix()
-      obj.updateWorldMatrix(true, false)
+      // ekrandaki kutu: kase (karenin dolu kısmı) + not adımında kart; ikisi birlikte ortalanır
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
-      for (const [lx, ly] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
-        _v.set(lx, ly, 0).applyMatrix4(obj.matrixWorld).project(camera)
-        const px = (_v.x * 0.5 + 0.5) * size.width, py = (-_v.y * 0.5 + 0.5) * size.height
-        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py)
+      const ekle = (o3, noktalar) => {
+        o3.updateWorldMatrix(true, false)
+        for (const [lx, ly] of noktalar) {
+          _v.set(lx, ly, 0).applyMatrix4(o3.matrixWorld).project(camera)
+          const px = (_v.x * 0.5 + 0.5) * size.width, py = (-_v.y * 0.5 + 0.5) * size.height
+          x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py)
+        }
       }
-      const kaseH = (y1 - y0) * 0.62 // karenin kaseyle dolu kısmı
-      const kaseMerkez = (y0 + y1) / 2
+      ekle(obj, [[-0.44, -0.31], [0.44, -0.31], [-0.44, 0.31], [0.44, 0.31]])
+      const kart = adim === 'not' ? scene.getObjectByName('notKarti') : null
+      if (kart && kart.visible && kart.parent?.visible !== false) {
+        const wp = kart.getWorldScale(_v.clone())
+        if (wp.x > 0.05) ekle(kart, [[-0.045, -0.063], [0.045, -0.063], [-0.045, 0.063], [0.045, 0.063]])
+      }
       const [b0, b1] = o.bant
       const bantH = Math.max(60, b1 - b0)
-      hs = Math.min(1, (bantH * 0.92) / kaseH)
-      const istenen = (b0 + b1) / 2
+      hs = Math.min(1.15, (bantH * 0.9) / (y1 - y0), (size.width * 0.94) / (x1 - x0))
       hx = (x0 + x1) / 2 - size.width / (2 * hs)
-      hy = kaseMerkez - istenen / hs
+      hy = (y0 + y1) / 2 - (b0 + b1) / 2 / hs
     }
     const k = 1 - Math.exp(-dt * 6)
     o.s += (hs - o.s) * k; o.x += (hx - o.x) * k; o.y += (hy - o.y) * k

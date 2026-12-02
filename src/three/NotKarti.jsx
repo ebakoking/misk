@@ -218,7 +218,7 @@ export default function NotKarti({ gorunur, buyuk = false, olcek = 1.12, ...prop
   })
   return (
     <group ref={ref} {...props}>
-      <mesh ref={kartRef} castShadow rotation={[-0.2, -0.38, 0]} position={[0, 0.064, 0]}>
+      <mesh ref={kartRef} name="notKarti" castShadow rotation={[-0.2, -0.38, 0]} position={[0, 0.064, 0]}>
         <planeGeometry args={[0.09, 0.126]} />
         {/* ışıktan bağımsız: kart seçim listesindeki önizlemeyle birebir aynı renk ve netlik */}
         <meshBasicMaterial map={tex} alphaTest={0.5} side={THREE.DoubleSide} toneMapped={false} />

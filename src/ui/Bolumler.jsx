@@ -9,7 +9,7 @@ import {
 import { kartCiz, W as KW, H as KH } from '../three/NotKarti'
 import { RENKLI } from '../gercek_kareler'
 import Paylas, { Kutlama } from './Paylas'
-import UstGorunum, { yuvayaYerlestir } from './UstGorunum'
+import UstGorunum, { yuvayaYerlestir, siradakiYuva } from './UstGorunum'
 import { yol } from '../yol'
 import { apiIstek } from '../api'
 
@@ -80,7 +80,6 @@ function KonseptBolumu() {
   const kendim = () => { useStudio.getState().yeniTasarim(); git('kase') }
   return (
     <Bolum id="konsept">
-      <KonseptIsigi />
       <div className="konsept-ust">
         <p className="ust-yazi"><span className="cizgi" />Misk Candle Special<span className="cizgi" /></p>
         <h1><span className="satir">Her kase,</span><span className="satir"><em>sana özel</em> bir hikâye</span></h1>
@@ -136,6 +135,7 @@ function KaseBolumu() {
   )
 }
 
+const UCUSTA = new Set() // uçuşu süren figürlerin hedef yuvaları (art arda dokunuşlar aynı yuvaya gitmesin)
 // figür kartı: dokununca sıradaki yuvaya oturur; basılı tutup kasedeki bir yuvaya sürükleyince oraya oturur
 function FigurKarti({ id }) {
   const surukle = useRef(null)
@@ -144,6 +144,25 @@ function FigurKarti({ id }) {
   const isaretle = (el) => {
     document.querySelectorAll('.ust-yuva.hedef').forEach((e) => e !== el && e.classList.remove('hedef'))
     el?.classList.add('hedef')
+  }
+  // dokununca: figür kartından kalkıp kasedeki sıradaki yuvaya süzülür, sonra oraya oturur
+  const ucur = (kart) => {
+    const i = siradakiYuva(UCUSTA)
+    const hedef = i >= 0 && document.querySelector(`.ust-yuva[data-yuva="${i}"]`)
+    const img = kart.querySelector('img')
+    if (!hedef || !img || !img.animate) { yuvayaYerlestir(id); return }
+    const a = img.getBoundingClientRect(), b = hedef.getBoundingClientRect()
+    const k = img.cloneNode(); k.className = 'figur-ucan'
+    Object.assign(k.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` })
+    document.body.appendChild(k)
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), sc = b.width / a.width
+    const an = k.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) scale(${(1 + sc) / 2 * 1.1})`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 1 },
+    ], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' })
+    UCUSTA.add(i)
+    an.onfinish = () => { UCUSTA.delete(i); yuvayaYerlestir(id, i); k.remove() }
   }
   const bas = (e) => {
     if (e.button !== undefined && e.button !== 0) return
@@ -161,7 +180,7 @@ function FigurKarti({ id }) {
     surukle.current = null
     setHayalet(null); isaretle(null)
     if (!d) return
-    if (!d.aktif) { yuvayaYerlestir(id); return }
+    if (!d.aktif) { ucur(e.currentTarget); return }
     const y = yuvaAltinda(e.clientX, e.clientY)
     if (y) yuvayaYerlestir(id, Number(y.dataset.yuva))
   }
@@ -169,7 +188,7 @@ function FigurKarti({ id }) {
     <>
       <button className="figur-kart" onPointerDown={bas} onPointerMove={kay} onPointerUp={birak}
         onPointerCancel={() => { surukle.current = null; setHayalet(null); isaretle(null) }}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); yuvayaYerlestir(id) } }}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ucur(e.currentTarget) } }}
         title="Dokun ya da kasedeki bir yuvaya sürükle">
         <img src={yol(`/figurler/${id}.png`)} alt="" loading="lazy" draggable={false} />
         <span>{FIGUR_ADLARI[id]}</span>
@@ -218,7 +237,7 @@ function FigurBolumu() {
             </div>
           </div>
           <div className="satir">
-            {s.figurler.length > 0 && <button className="dugme metin" onClick={s.temizle}>Boşalt</button>}
+            {s.figurler.length > 0 && <button className="dugme metin bosalt" onClick={s.temizle} aria-label="Kaseyi boşalt" title="Kaseyi boşalt">↺</button>}
             <button className="dugme birincil" onClick={() => git('koku')}>Kokuya geç ↓</button>
           </div>
         </div>
@@ -271,57 +290,50 @@ function KokuBolumu() {
   )
 }
 
-// not yazma penceresi: ekranın üstünde sabit; arkadaki sayfa kilitli (telefon klavyesi açılınca düzen bozulmaz)
-function NotPenceresi({ kapat }) {
-  const { notMetni, setNot, kime, setKime, kimden, setKimden, hediye } = useStudio()
-  const karakter = [...notMetni].length
-  const yaz = (t) => setNot([...t].slice(0, NOT_KARAKTER_SINIRI).join(''))
+// Telefonda not yazarken: sayfa olduğu yerde kilitlenir, yazı alanı klavyenin hemen üstüne yapışır;
+// üstte kase ve kart görünür kalır, yazılan her harf kartta canlı belirir.
+function useNotOdak(panelRef) {
+  const [odak, setOdak] = useState(false)
   useEffect(() => {
-    const y = window.scrollY
+    if (!odak) return
     const h = document.documentElement
-    h.classList.add('not-yaziyor')
+    const y = window.scrollY
+    h.classList.add('not-odak')
     document.body.style.top = `-${y}px`
+    const vv = window.visualViewport
+    const klavye = () => {
+      const k = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0
+      h.style.setProperty('--klavye', `${k}px`)
+    }
+    klavye()
+    vv?.addEventListener('resize', klavye); vv?.addEventListener('scroll', klavye)
     return () => {
-      h.classList.remove('not-yaziyor')
+      vv?.removeEventListener('resize', klavye); vv?.removeEventListener('scroll', klavye)
+      h.classList.remove('not-odak'); h.style.removeProperty('--klavye')
       document.body.style.top = ''
       window.scrollTo(0, y)
     }
-  }, [])
-  return createPortal(
-    <div className="not-pencere-perde" onClick={kapat}>
-      <div className="not-pencere" role="dialog" aria-modal="true" aria-label="Notunu yaz" onClick={(e) => e.stopPropagation()}>
-        <div className="not-pencere-ust">
-          <b>Notunu yaz</b>
-          <button className="dugme birincil" onClick={kapat}>Tamam</button>
-        </div>
-        {hediye ? (
-          <div className="iki">
-            <label>Kime<input value={kime} maxLength={40} onChange={(e) => setKime(e.target.value)} placeholder="Ayşe" /></label>
-            <label>Kimden<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Senin adın" /></label>
-          </div>
-        ) : (
-          <div className="iki tek">
-            <label>Kartın başı<input value="Sevgili kendim," readOnly tabIndex={-1} /></label>
-            <label>İmza · adın<input value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="İsteğe bağlı" /></label>
-          </div>
-        )}
-        <label className="etiket not-etiket">Notun <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI}</span></label>
-        <textarea autoFocus rows={4} value={notMetni} onChange={(e) => yaz(e.target.value)}
-          placeholder={hediye ? 'Kendi cümlelerinle yaz; kartına el yazısıyla geçirilir.' : 'Kendine söylemek istediğin o cümle…'} />
-      </div>
-    </div>,
-    document.body,
-  )
+  }, [odak])
+  const dar = () => window.matchMedia('(max-width: 760px)').matches
+  return {
+    odak,
+    onFocus: () => { if (dar()) setOdak(true) },
+    // odak panelin içinde başka bir alana geçiyorsa mod kapanmaz
+    onBlur: (e) => { if (!panelRef.current?.contains(e.relatedTarget)) setOdak(false) },
+    bitir: () => { document.activeElement?.blur?.(); setOdak(false) },
+  }
 }
 
 function NotBolumu() {
-  const { kart, setKart, notMetni, kime, kimden, mod, konsept, hediye, setHediye } = useStudio()
+  const { kart, setKart, notMetni, setNot, kime, setKime, kimden, setKimden, mod, konsept, hediye, setHediye } = useStudio()
   // her harf ve her boşluk sayılır (Türkçe karakterler dahil, emoji tek karakter)
   const karakter = [...notMetni].length
-  const [yaziAcik, setYaziAcik] = useState(false)
+  const panelRef = useRef(null)
+  const yazim = useNotOdak(panelRef)
+  const alan = { onFocus: yazim.onFocus, onBlur: yazim.onBlur }
   return (
     <Bolum id="not" hiza="sol">
-      <div className="panel yan">
+      <div className="panel yan" ref={panelRef}>
         <p className="adim-no">{mod === 'special' ? `Misk Candle Special · ${KONSEPTLER[konsept].en}` : 'Adım 4 / 5'}</p>
         <div className="not-ust">
           <h2>Notunu iliştir</h2>
@@ -339,12 +351,19 @@ function NotBolumu() {
           ))}
         </div>
         {(() => { const sk = KARTLAR.find((k) => k.id === kart); return <p className="kart-aciklama"><b>{sk?.ad}</b> · {sk?.aciklama}</p> })()}
-        <button className="not-onizleme" onClick={() => setYaziAcik(true)}>
-          <span className="not-hitap">{hediye ? (kime.trim() ? `Sevgili ${kime.trim()},` : 'Kime yazıyorsun?') : 'Sevgili kendim,'}</span>
-          <em>{notMetni.trim() || 'Notunu yazmak için dokun…'}</em>
-          <small><span>{kimden.trim() ? `— ${kimden.trim()}` : hediye ? 'İmza: senin adın' : ''}</span><span>{karakter} / {NOT_KARAKTER_SINIRI} · ✎ Yaz</span></small>
-        </button>
-        {yaziAcik && <NotPenceresi kapat={() => setYaziAcik(false)} />}
+        <div className="not-yazim">
+          {hediye ? <div className="iki">
+            <label>Kime<input {...alan} value={kime} maxLength={40} onChange={(e) => setKime(e.target.value)} placeholder="Ayşe" enterKeyHint="next" /></label>
+            <label>Kimden<input {...alan} value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="Senin adın" enterKeyHint="next" /></label>
+          </div> : <div className="iki tek">
+            <label>Kartın başı<input value="Sevgili kendim," readOnly tabIndex={-1} /></label>
+            <label>İmza<input {...alan} value={kimden} maxLength={40} onChange={(e) => setKimden(e.target.value)} placeholder="İsteğe bağlı" /></label>
+          </div>}
+          <label className="etiket not-etiket">Notun <span className={karakter >= NOT_KARAKTER_SINIRI ? 'uyari' : ''}>{karakter} / {NOT_KARAKTER_SINIRI}</span></label>
+          <textarea {...alan} rows={2} value={notMetni} onChange={(e) => setNot([...e.target.value].slice(0, NOT_KARAKTER_SINIRI).join(''))}
+            placeholder={hediye ? 'Kendi cümlelerinle yaz; kartta anında görünür.' : 'Kendine söylemek istediğin o cümle…'} />
+          {yazim.odak && <button className="dugme birincil not-bitti" onMouseDown={(e) => e.preventDefault()} onClick={yazim.bitir}>Bitti</button>}
+        </div>
         <button className="dugme birincil tam" onClick={() => git('sepet')}>Özete geç ↓</button>
       </div>
     </Bolum>
@@ -431,8 +450,8 @@ function SepetBolumu() {
         </div>
         {special && <button className="dugme metin" onClick={() => { const st = useStudio.getState(); st.yeniTasarim(); const r = KASE_RENKLERI.find((x) => x.id === k.kaseRengi)?.r; if (r) st.setKaseRengi(r); git('figur') }}>Bu koleksiyondan kendi kaseni tasarla</button>}
         {eksik.length > 0 && <p className="uyari-kutu">Eksik: {eksik.join(', ')}.</p>}
-        <button className="dugme birincil tam nabiz" disabled={eksik.length > 0} onClick={() => { s.tasarimSepete(fiyat, miktar); setMiktar(1) }}>
-          {miktar > 1 ? `${miktar} adet · bu hikâyeyi sepete ekle` : 'Bu hikâyeyi sepete ekle'} · {TL(fiyat * miktar)}
+        <button className="dugme birincil tam nabiz" disabled={eksik.length > 0} onClick={() => { s.tasarimSepete(fiyat, miktar); setMiktar(1); window.dispatchEvent(new Event('misk-odeme')) }}>
+          {miktar > 1 ? `${miktar} adet · satın al` : 'Satın al'} · {TL(fiyat * miktar)}
         </button>
         {s.eklendi && (
           <div className="eklendi">
@@ -478,6 +497,8 @@ export function SepetCekmecesi() {
   const epostaGecerli = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((m.eposta || '').trim())
   const teslimatTamam = m.ad.trim() && m.soyad.trim() && epostaGecerli && telGecerli && m.il.trim() && m.ilce.trim() && m.adres.trim().length >= 10
   useEffect(() => { if (!s.sepetAcik) { setAsama('sepet'); setHata('') } }, [s.sepetAcik])
+  // özetteki "Satın al": sepet açılır ve doğrudan teslimat/ödeme adımına geçer
+  useEffect(() => { const d = () => setAsama('teslimat'); window.addEventListener('misk-odeme', d); return () => window.removeEventListener('misk-odeme', d) }, [])
 
   const ode = async () => {
     setHata(''); setGonderiliyor(true)

@@ -101,6 +101,14 @@ export function yuvaBul(f) {
   return d < 0.08 ? en : -1
 }
 const doluYuvalar = (liste, haric) => new Set(liste.filter((f) => f.uid !== haric).map(yuvaBul).filter((i) => i >= 0))
+// sıradaki boş yuva (kart dokunuşunda uçuş animasyonunun hedefi)
+export function siradakiYuva(haric = new Set()) {
+  const st = useStudio.getState()
+  if (st.figurler.length + haric.size >= st.kaseAdet) return -1
+  const dolu = doluYuvalar(st.figurler)
+  return YUVALAR.findIndex((_, k) => !dolu.has(k) && !haric.has(k))
+}
+
 // figür kartına basınca ilk boş yuvaya, sürükleyip bırakınca bırakılan yuvaya oturur (seçilen renkte).
 // Dolu bir yuvaya bırakılırsa o yuvadaki figür yenisiyle değişir.
 export function yuvayaYerlestir(id, hedef = null) {

@@ -866,3 +866,48 @@ html.not-yaziyor body { position: fixed; left: 0; right: 0; width: 100%; }
 .perde-isik { background: radial-gradient(ellipse 55% 45% at 50% 40%, rgba(255,196,120,.26), rgba(255,170,90,.08) 55%, transparent 75%); mix-blend-mode: screen; transition: opacity 1.6s ease .25s; }
 .perde-isik.acik { opacity: 1; animation: mumNefes 4.5s ease-in-out 2s infinite; }
 @keyframes mumNefes { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
+/* not: satır içi yazım; telefonda yazarken panel klavyenin üstüne yapışır, kase ve kart üstte görünür */
+.not-yazim { display: grid; gap: 6px; margin-top: 8px; }
+.not-yazim .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.not-yazim .iki label { display: grid; gap: 3px; font-size: 10.5px; color: var(--soluk); }
+.not-yazim input, .not-yazim textarea { font-size: 16px; background: rgba(242,232,218,.06); border: 1px solid var(--cizgi); color: var(--krem); border-radius: 6px; padding: 8px 10px; font-family: inherit; width: 100%; }
+.not-yazim textarea { height: 62px; resize: none; font-family: var(--serif); font-size: 16px; line-height: 1.4; }
+.not-yazim .not-etiket { display: flex; justify-content: space-between; margin: 2px 0 0; }
+.not-bitti { justify-self: end; padding: 8px 20px; }
+html.not-odak, html.not-odak body { overflow: hidden; }
+html.not-odak body { position: fixed; left: 0; right: 0; width: 100%; }
+html.not-odak #b-not .panel { position: fixed; left: 8px; right: 8px; bottom: calc(var(--klavye, 0px) + 8px); width: auto; max-height: none; z-index: 60; padding: 10px 12px; box-shadow: 0 -10px 40px rgba(0,0,0,.45); }
+html.not-odak #b-not .panel > :not(.not-yazim) { display: none !important; }
+html.not-odak #b-not .not-yazim { margin-top: 0; }
+html.not-odak .ust { display: none; }
+/* hediye / kendim için düğmesi dar ekranda sığsın */
+.kimin-mini button { padding: 5px 9px; }
+@media (max-width: 400px) { .kimin-mini button { font-size: 10.5px; padding: 4px 7px; } .not-ust h2 { font-size: 19px; } }
+/* özet: her telefonda tek ekran */
+@media (max-width: 760px) {
+  #b-sepet { padding-top: 104px; }
+  .paket { width: auto; max-height: 20svh; }
+  .paket img { max-height: 20svh; width: auto; margin: 0 auto; display: block; }
+  #b-sepet .panel { padding: 12px 14px; max-height: none; }
+  #b-sepet .kutlama-baslik { margin-bottom: 4px; }
+  #b-sepet .kutlama-baslik h2 { font-size: 20px; margin: 2px 0; }
+  #b-sepet .kutlama-baslik p, #b-sepet .kutlama-baslik > svg, #b-sepet .kutlama-baslik .yildiz { display: none; }
+  #b-sepet .ozet.kisa { padding: 10px 12px; gap: 6px; }
+  #b-sepet .story { font-size: 21px; }
+  #b-sepet .hikaye-metni { -webkit-line-clamp: 2; font-size: 13px; margin: 2px 0 4px; }
+  #b-sepet .toplam { margin-top: 6px; padding-top: 6px; }
+  #b-sepet .miktar-satir { margin-top: 4px; }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  #b-sepet .hikaye-metni { display: none; }
+  #b-sepet .adim-no { display: none; }
+  .paket, .paket img { max-height: 16svh; }
+}
+.figur-ucan { position: fixed; z-index: 85; object-fit: contain; pointer-events: none; transform-origin: center; filter: drop-shadow(0 10px 14px rgba(0,0,0,.4)); }
+.figur-alt .bosalt { font-size: 18px !important; padding: 4px 8px !important; line-height: 1; }
+@media (max-width: 760px) {
+  .figur-alt { gap: 6px; }
+  #b-figur .mum-renkleri { gap: 5px; flex-wrap: nowrap; }
+  #b-figur .mum-renkleri button { width: 24px; height: 24px; }
+}
+@media (max-width: 370px) { #b-figur .figur-alt .dugme.birincil { padding: 9px 11px; font-size: 12px; } #b-figur .mum-renkleri button { width: 22px; height: 22px; } }

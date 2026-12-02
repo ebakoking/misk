@@ -75,7 +75,7 @@ function SpecialKase({ k, i, kayma, onSec }) {
     }
     if (mz !== merkez) setMerkez(mz)
     // kase ortaya tam oturunca alevler yavaşça tutuşur
-    const yer = ad < 0.06 && Math.abs(h.hiz) < 0.5
+    const yer = ad < 0.16 && Math.abs(h.hiz) < 1.4 // kase ortaya yaklaşırken mumlar tutuşmaya başlar (bekletmez)
     if (yer !== yerlesti) {
       setYerlesti(yer)
       // ortadaki kase: geçişte sahne kararır, alevler tutuşunca aydınlanır (Bolumler'deki ışık perdesi dinler)

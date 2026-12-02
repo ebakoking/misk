@@ -75,7 +75,7 @@ export function useSayfaKaydir() {
     const odakBitti = () => { yazarken = false; boyDegisti = performance.now() + 900; document.documentElement.classList.remove('yaziyor') }
     const boyut = () => { boyDegisti = performance.now() + 900; clearTimeout(bekle); bekle = setTimeout(otur, 1000) }
     const otur = () => {
-      if (yazarken || yaziMi(document.activeElement) || performance.now() < boyDegisti || document.documentElement.classList.contains('not-yaziyor')) return
+      if (yazarken || yaziMi(document.activeElement) || performance.now() < boyDegisti || document.documentElement.classList.contains('not-yaziyor') || document.documentElement.classList.contains('not-odak')) return
       if (masaustu.matches || dokunuyor || performance.now() < kilit) return
       if (document.querySelector('.cekmece.acik, .paylas-arka')) return
       const y = window.scrollY

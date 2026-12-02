@@ -16,7 +16,7 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`
 const fs = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
-uniform float uT, uGecis, uOran, uMum, uSade;
+uniform float uT, uGecis, uOran, uMum, uSade, uIsik, uKarart;
 uniform vec2 uSpot;
 uniform vec2 uMumYer;
 uniform vec2 uFare;
@@ -34,7 +34,7 @@ vec3 tema(vec2 uv, vec3 A, vec3 B, vec3 C, sampler2D tex, float varMi, float tex
   vec2 m = (uFare - .5) * vec2(uOran, 1.) * 2.2;
   float d = length(p - m);
   float itme = exp(-d * 2.2) * .35;
-  float t = uT * .045;
+  float t = uT * .065;
   vec2 q = vec2(fbm(p * .9 + vec2(0., t)), fbm(p * .9 + vec2(5.2, 1.3) - t));
   q += (p - m) * itme;
   float r = fbm(p * .8 + q * 2.4 + vec2(t * .6, -t * .3));
@@ -57,7 +57,7 @@ vec3 tema(vec2 uv, vec3 A, vec3 B, vec3 C, sampler2D tex, float varMi, float tex
       tuv.y = (tuv.y - .5) * (k / kz) + .5;
       dis = max(-tuv.y, tuv.y - 1.);
     } else tuv.y = (tuv.y - .5) * k + .5;
-    tuv += (q - .5) * .012 + (p - m) * itme * .02;
+    tuv += (q - .5) * .02 + (p - m) * itme * .02;
     vec3 img = texture2D(tex, clamp(tuv, .001, .999)).rgb;
     img = pow(img, vec3(1.05));
     vec3 foto = mix(img, img * .75 + col * .45, .28) + C * parilti * .06;
@@ -101,8 +101,13 @@ void main() {
     float tit = 1. + .09 * sin(uT * 6.7) + .06 * sin(uT * 11.3 + 1.7) + .04 * sin(uT * 17.9 + .4);
     float hale = exp(-r * r * 3.2) * (.85 + .15 * sin(uT * 1.3));
     float dalga = pow(.5 + .5 * sin(r * 16. - uT * 1.6 + fbm(mp * 3. + uT * .05) * 3.), 3.) * exp(-r * 2.4);
-    vec3 sicak = vec3(1., .62, .3);
-    // (kase çevresinde ek ışık yok: yalnız alev ışık verir)
+    vec3 sicak = vec3(1., .6, .28);
+    // gerçek alev gibi düzensiz titreme: yavaş nefes + ani küçük sıçramalar (gürültüden)
+    float g1 = n2(vec2(uT * 2.3, 1.7)), g2 = n2(vec2(uT * 7.9, 4.1));
+    float titreme = .82 + .12 * g1 + .1 * g2 * g2;
+    float isik = (hale * .16 + dalga * .018) * titreme * uIsik * uMum;
+    col += sicak * isik;
+    col *= 1. + isik * .35; // çevre sıcak ışıkla biraz aydınlanır
   }
   // özet (kutulu hâl): bembeyaz, ferah bir butik fonu; kutu tek başına öne çıkar
   {
@@ -114,6 +119,8 @@ void main() {
   // vinyet + film greni
   float v = smoothstep(1.25, .25, length((vUv - .5) * vec2(uOran * .8, 1.)));
   col *= mix(mix(.45, 1., v), 1., uSade);
+  // konsept geçişi: kısa, hafif kararma (yeni kasenin mumları yanınca açılır)
+  col *= 1. - uKarart * .22;
   col += (h(vUv * 900. + fract(uT) * 50.) - .5) * .025 * (1. - uSade);
   gl_FragColor = vec4(col, 1.);
 }`
@@ -142,6 +149,9 @@ export default function IpekArkaPlan() {
   const anahtar = `k${konsept}`
   const { size } = useThree()
   const fare = useRef(new THREE.Vector2(0.5, 0.55))
+  // ortadaki kasenin mumları yanıyor mu (Vitrin bildirir)
+  const mumYanik = useRef(true)
+  useEffect(() => { const d = (e) => { mumYanik.current = !!e.detail }; window.addEventListener('misk-mum', d); return () => window.removeEventListener('misk-mum', d) }, [])
   const hedefFare = useRef(new THREE.Vector2(0.5, 0.55))
   const C = (h) => new THREE.Color().setStyle(h, THREE.LinearSRGBColorSpace)
 
@@ -152,7 +162,7 @@ export default function IpekArkaPlan() {
       uA0: { value: C(t.a) }, uB0: { value: C(t.b) }, uC0: { value: C(t.c) },
       uA1: { value: C(t.a) }, uB1: { value: C(t.b) }, uC1: { value: C(t.c) },
       uTex0: { value: bos }, uTex1: { value: bos }, uVar0: { value: 0 }, uVar1: { value: 0 },
-      uTexOran0: { value: 16 / 9 }, uTexOran1: { value: 16 / 9 }, uMum: { value: 0 }, uSade: { value: 0 }, uSpot: { value: new THREE.Vector2(0.67, 0.55) }, uMumYer: { value: new THREE.Vector2(0.5, 0.5) },
+      uTexOran0: { value: 16 / 9 }, uTexOran1: { value: 16 / 9 }, uMum: { value: 0 }, uIsik: { value: 1 }, uKarart: { value: 0 }, uSade: { value: 0 }, uSpot: { value: new THREE.Vector2(0.67, 0.55) }, uMumYer: { value: new THREE.Vector2(0.5, 0.5) },
     }
   }, [])
 
@@ -207,6 +217,12 @@ export default function IpekArkaPlan() {
     const ad = useStudio.getState().adim
     u.uSade.value = THREE.MathUtils.damp(u.uSade.value, ad === 'sepet' ? 1 : 0, 2.2, dt)
     u.uSpot.value.set(size.width / size.height < 1 ? 0.5 : 0.67, size.width / size.height < 1 ? 0.7 : 0.55)
+    {
+      const konseptte = ad === 'konsept'
+      const yandi = !konseptte || mumYanik.current
+      u.uIsik.value = THREE.MathUtils.damp(u.uIsik.value, yandi ? 1 : 0.15, yandi ? 1.8 : 5, dt)
+      u.uKarart.value = THREE.MathUtils.damp(u.uKarart.value, yandi ? 0 : 1, yandi ? 3.2 : 7, dt)
+    }
     u.uMum.value = THREE.MathUtils.damp(u.uMum.value, ad === 'figur' || ad === 'sepet' ? 0.25 : 1, 1.6, dt)
     const dar = size.width / size.height < 1
     const hx = dar ? 0.5 : ad === 'konsept' ? 0.5 : ad === 'koku' ? 0.4 : 0.6
