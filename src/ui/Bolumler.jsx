@@ -220,13 +220,16 @@ function KokuBolumu() {
         <h2>Mumun kokusu</h2>
         <p className="aciklama">Her kokunun bir hikâyesi var. Mum yandıkça odaya bu hikâye yayılır.</p>
         <div className="kokular">
-          {KOKULAR.map((k) => (
+          {KOKULAR.filter((k) => !k.kucuk).map((k) => (
             <button key={k.id} className={`koku-kart ${koku === k.id ? 'secili' : ''}`} style={{ '--koku': k.renk }} onClick={() => setKoku(k.id)}>
               <b>{k.ad}</b>
               <small>{k.notalar}</small>
             </button>
           ))}
         </div>
+        <button className={`kokusuz-dugme ${koku === 'kokusuz' ? 'secili' : ''}`} onClick={() => setKoku('kokusuz')}>
+          <i aria-hidden /> Kokusuz olsun <small>saf soya mumu · alerji dostu</small>
+        </button>
         {(() => {
           const d = KOKULAR.find((k) => k.id === koku)
           return d ? (
