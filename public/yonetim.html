@@ -54,7 +54,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 14p
 <div id="kok"></div>
 <script>
 // Sipariş sunucusu: yerelde http://localhost:8787, yayında Cloudflare Worker adresi
-const API = (localStorage.getItem('misk-api') || (location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://misk-api.BURAYA.workers.dev')).replace(/\/$/, '')
+const API = (localStorage.getItem('misk-api') || (location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://misk-api.misk-api.workers.dev')).replace(/\/$/, '')
 const DURUM_AD = { odeme_bekliyor: 'Ödeme bekliyor', odendi: 'Ödendi · yeni', hazirlaniyor: 'Hazırlanıyor', kargoda: 'Kargoda', teslim_edildi: 'Teslim edildi', iptal: 'İptal', odeme_basarisiz: 'Ödeme başarısız' }
 const kok = document.getElementById('kok')
 const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))

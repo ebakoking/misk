@@ -14,7 +14,7 @@ DEMO = "1"
 [[d1_databases]]
 binding = "DB"
 database_name = "misk-siparis"
-database_id = "BURAYA_D1_ID"
+database_id = "1be1ff63-af73-4354-939d-4b173900a685"
 
 # Gizli değerler (wrangler secret put ile girilir, dosyada tutulmaz):
 #   YONETIM_SIFRE, IYZICO_API_KEY, IYZICO_SECRET, TELEGRAM_TOKEN, TELEGRAM_CHAT
