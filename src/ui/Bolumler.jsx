@@ -139,8 +139,6 @@ const UCUSTA = new Set() // uçuşu süren figürlerin hedef yuvaları (art arda
 // figür kartı: dokununca sıradaki yuvaya oturur; basılı tutup kasedeki bir yuvaya sürükleyince oraya oturur
 function FigurKarti({ id }) {
   const surukle = useRef(null)
-  const [hayalet, setHayalet] = useState(null)
-  const yuvaAltinda = (x, y) => document.elementFromPoint(x, y)?.closest?.('.ust-yuva')
   const isaretle = (el) => {
     document.querySelectorAll('.ust-yuva.hedef').forEach((e) => e !== el && e.classList.remove('hedef'))
     el?.classList.add('hedef')
@@ -164,36 +162,84 @@ function FigurKarti({ id }) {
     UCUSTA.add(i)
     an.onfinish = () => { UCUSTA.delete(i); yuvayaYerlestir(id, i); k.remove() }
   }
+  // Sürükleme: figür, parmağın tuttuğu yerden kalkar ve parmağı birebir izler (sayfanın en üst katmanında çizilir).
+  // Kasenin üzerinde bırakılınca en yakın yuvaya mıknatısla oturur; yanlış yere bırakılsa bile yuvaya optimize olur.
+  const enYakinYuva = (x, y) => {
+    const yuvalar = [...document.querySelectorAll('.ust-yuva')]
+    const kase = document.querySelector('.ust-kase')?.getBoundingClientRect()
+    const panel = document.querySelector('#b-figur .panel')?.getBoundingClientRect()
+    if (!kase || !yuvalar.length) return null
+    // kasenin üstünde ya da kase ile panel arasındaki boşlukta bırakıldıysa geçerli
+    const sinir = panel ? Math.min(panel.top, kase.bottom + 90) : kase.bottom + 60
+    if (y > sinir || y < kase.top - 70 || x < kase.left - 40 || x > kase.right + 40) return null
+    let enBos = null, dBos = Infinity, en = null, dEn = Infinity
+    yuvalar.forEach((el) => {
+      const r = el.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y)
+      if (d < dEn) { dEn = d; en = el }
+      if (!el.classList.contains('dolu') && d < dBos) { dBos = d; enBos = el }
+    })
+    // boş yuva varsa ona; parmak doğrudan dolu bir yuvanın üstündeyse o figürü değiştir
+    if (en && en.classList.contains('dolu') && dEn < en.getBoundingClientRect().width * 0.55) return en
+    return enBos ?? en
+  }
   const bas = (e) => {
     if (e.button !== undefined && e.button !== 0) return
-    surukle.current = { x: e.clientX, y: e.clientY, aktif: false }
+    const img = e.currentTarget.querySelector('img').getBoundingClientRect()
+    surukle.current = { x: e.clientX, y: e.clientY, aktif: false, img, kart: e.currentTarget }
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
   const kay = (e) => {
     const d = surukle.current
     if (!d) return
-    if (!d.aktif && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) d.aktif = true
-    if (d.aktif) { setHayalet({ x: e.clientX, y: e.clientY }); isaretle(yuvaAltinda(e.clientX, e.clientY)) }
+    if (!d.aktif && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) {
+      d.aktif = true
+      const g = document.createElement('img')
+      g.src = yol(`/figurler/${id}.png`); g.className = 'figur-hayalet'; g.alt = ''
+      Object.assign(g.style, { left: `${d.img.left}px`, top: `${d.img.top}px`, width: `${d.img.width}px`, height: `${d.img.height}px` })
+      document.body.appendChild(g)
+      d.hayalet = g
+      d.kart.classList.add('surukleniyor')
+    }
+    if (!d.aktif) return
+    const dx = e.clientX - d.x, dy = e.clientY - d.y
+    d.hayalet.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.12)`
+    // figürün merkezi hedefi belirler (parmağın değil): kullanıcı figürü nereye götürdüğünü görür
+    const cx = d.img.left + d.img.width / 2 + dx, cy = d.img.top + d.img.height / 2 + dy
+    d.hedef = enYakinYuva(cx, cy)
+    isaretle(d.hedef)
   }
+  const temizle = (d) => { d?.kart?.classList.remove('surukleniyor'); isaretle(null) }
   const birak = (e) => {
     const d = surukle.current
     surukle.current = null
-    setHayalet(null); isaretle(null)
     if (!d) return
-    if (!d.aktif) { ucur(e.currentTarget); return }
-    const y = yuvaAltinda(e.clientX, e.clientY)
-    if (y) yuvayaYerlestir(id, Number(y.dataset.yuva))
+    if (!d.aktif) { temizle(d); ucur(e.currentTarget); return }
+    const g = d.hayalet, hedef = d.hedef
+    temizle(d)
+    const dx = e.clientX - d.x, dy = e.clientY - d.y
+    if (hedef && g.animate) {
+      // yuvaya mıknatısla otur
+      const b = hedef.getBoundingClientRect(), sc = b.width / d.img.width
+      const tx = b.left + b.width / 2 - (d.img.left + d.img.width / 2), ty = b.top + b.height / 2 - (d.img.top + d.img.height / 2)
+      const i = Number(hedef.dataset.yuva)
+      g.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.12)` }, { transform: `translate3d(${tx}px, ${ty}px, 0) scale(${sc})` }],
+        { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).onfinish = () => { yuvayaYerlestir(id, i); g.remove() }
+    } else if (g?.animate) {
+      // kasenin dışına bırakıldı: kartına geri döner
+      g.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.12)` }, { transform: 'translate3d(0,0,0) scale(1)', opacity: 0.4 }],
+        { duration: 240, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove()
+    } else g?.remove()
   }
+  const iptal = () => { const d = surukle.current; surukle.current = null; d?.hayalet?.remove(); temizle(d) }
   return (
     <>
       <button className="figur-kart" onPointerDown={bas} onPointerMove={kay} onPointerUp={birak}
-        onPointerCancel={() => { surukle.current = null; setHayalet(null); isaretle(null) }}
+        onPointerCancel={iptal} onContextMenu={(e) => e.preventDefault()}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ucur(e.currentTarget) } }}
         title="Dokun ya da kasedeki bir yuvaya sürükle">
         <img src={yol(`/figurler/${id}.png`)} alt="" loading="lazy" draggable={false} />
         <span>{FIGUR_ADLARI[id]}</span>
       </button>
-      {hayalet && <img className="figur-hayalet" src={yol(`/figurler/${id}.png`)} alt="" style={{ left: hayalet.x, top: hayalet.y }} />}
     </>
   )
 }

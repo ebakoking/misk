@@ -16,7 +16,7 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`
 const fs = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
-uniform float uT, uGecis, uOran, uMum, uSade, uIsik, uKarart;
+uniform float uT, uGecis, uOran, uMum, uSade, uIsik, uKarart, uParla;
 uniform vec2 uSpot;
 uniform vec2 uMumYer;
 uniform vec2 uFare;
@@ -105,9 +105,11 @@ void main() {
     // gerçek alev gibi düzensiz titreme: yavaş nefes + ani küçük sıçramalar (gürültüden)
     float g1 = n2(vec2(uT * 2.3, 1.7)), g2 = n2(vec2(uT * 7.9, 4.1));
     float titreme = .82 + .12 * g1 + .1 * g2 * g2;
-    float isik = (hale * .16 + dalga * .018) * titreme * uIsik * uMum;
+    // tutuşma anı: ışık kaseden dışa doğru açılır (uParla 1→0), sonra sakin ve titrek bir yanışa oturur
+    float acilim = exp(-r * r * mix(3.2, 1.1, uParla));
+    float isik = (hale * .2 + acilim * .1 * uParla + dalga * .02) * titreme * uIsik * uMum;
     col += sicak * isik;
-    col *= 1. + isik * .35; // çevre sıcak ışıkla biraz aydınlanır
+    col *= 1. + isik * .55; // çevre, mum ışığıyla sıcak bir aydınlığa kavuşur
   }
   // özet (kutulu hâl): bembeyaz, ferah bir butik fonu; kutu tek başına öne çıkar
   {
@@ -120,7 +122,9 @@ void main() {
   float v = smoothstep(1.25, .25, length((vUv - .5) * vec2(uOran * .8, 1.)));
   col *= mix(mix(.45, 1., v), 1., uSade);
   // konsept geçişi: kısa, hafif kararma (yeni kasenin mumları yanınca açılır)
-  col *= 1. - uKarart * .22;
+  // konsept geçişi: belirgin kararma; kenarlar daha çok, orta biraz daha az kararır (sinematik)
+  float kenar = smoothstep(.15, 1.1, length((vUv - .5) * vec2(uOran * .8, 1.)));
+  col *= 1. - uKarart * (.38 + .22 * kenar);
   col += (h(vUv * 900. + fract(uT) * 50.) - .5) * .025 * (1. - uSade);
   gl_FragColor = vec4(col, 1.);
 }`
@@ -151,7 +155,13 @@ export default function IpekArkaPlan() {
   const fare = useRef(new THREE.Vector2(0.5, 0.55))
   // ortadaki kasenin mumları yanıyor mu (Vitrin bildirir)
   const mumYanik = useRef(true)
-  useEffect(() => { const d = (e) => { mumYanik.current = !!e.detail }; window.addEventListener('misk-mum', d); return () => window.removeEventListener('misk-mum', d) }, [])
+  const karartBas = useRef(0)
+  const oncekiYandi = useRef(true)
+  useEffect(() => {
+    const d = (e) => { mumYanik.current = !!e.detail; if (!e.detail) karartBas.current = performance.now() }
+    window.addEventListener('misk-mum', d)
+    return () => window.removeEventListener('misk-mum', d)
+  }, [])
   const hedefFare = useRef(new THREE.Vector2(0.5, 0.55))
   const C = (h) => new THREE.Color().setStyle(h, THREE.LinearSRGBColorSpace)
 
@@ -162,7 +172,7 @@ export default function IpekArkaPlan() {
       uA0: { value: C(t.a) }, uB0: { value: C(t.b) }, uC0: { value: C(t.c) },
       uA1: { value: C(t.a) }, uB1: { value: C(t.b) }, uC1: { value: C(t.c) },
       uTex0: { value: bos }, uTex1: { value: bos }, uVar0: { value: 0 }, uVar1: { value: 0 },
-      uTexOran0: { value: 16 / 9 }, uTexOran1: { value: 16 / 9 }, uMum: { value: 0 }, uIsik: { value: 1 }, uKarart: { value: 0 }, uSade: { value: 0 }, uSpot: { value: new THREE.Vector2(0.67, 0.55) }, uMumYer: { value: new THREE.Vector2(0.5, 0.5) },
+      uTexOran0: { value: 16 / 9 }, uTexOran1: { value: 16 / 9 }, uMum: { value: 0 }, uIsik: { value: 1 }, uKarart: { value: 0 }, uParla: { value: 0 }, uSade: { value: 0 }, uSpot: { value: new THREE.Vector2(0.67, 0.55) }, uMumYer: { value: new THREE.Vector2(0.5, 0.5) },
     }
   }, [])
 
@@ -219,9 +229,14 @@ export default function IpekArkaPlan() {
     u.uSpot.value.set(size.width / size.height < 1 ? 0.5 : 0.67, size.width / size.height < 1 ? 0.7 : 0.55)
     {
       const konseptte = ad === 'konsept'
-      const yandi = !konseptte || mumYanik.current
-      u.uIsik.value = THREE.MathUtils.damp(u.uIsik.value, yandi ? 1 : 0.15, yandi ? 1.8 : 5, dt)
-      u.uKarart.value = THREE.MathUtils.damp(u.uKarart.value, yandi ? 0 : 1, yandi ? 3.2 : 7, dt)
+      // kararma en az ~0.8 sn sürer; mumlar yanınca yavaşça açılır
+      const simdi = performance.now()
+      const yandi = !konseptte || (mumYanik.current && simdi - karartBas.current > 800)
+      if (yandi && !oncekiYandi.current && konseptte) u.uParla.value = 1 // tutuşma parlaması
+      oncekiYandi.current = yandi
+      u.uParla.value = Math.max(0, u.uParla.value - dt / 1.8)
+      u.uIsik.value = THREE.MathUtils.damp(u.uIsik.value, yandi ? 1 : 0.1, yandi ? 1.4 : 6, dt)
+      u.uKarart.value = THREE.MathUtils.damp(u.uKarart.value, yandi ? 0 : 1, yandi ? 1.6 : 8, dt)
     }
     u.uMum.value = THREE.MathUtils.damp(u.uMum.value, ad === 'figur' || ad === 'sepet' ? 0.25 : 1, 1.6, dt)
     const dar = size.width / size.height < 1
