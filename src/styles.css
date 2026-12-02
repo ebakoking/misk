@@ -674,3 +674,88 @@ html.son-adim .adim-sayi { background: #E8601C; color: #fff; }
 .alt-bilgi img.alt-odeme { height: 20px; width: auto; display: block; }
 .cekmece .odeme-logo { height: 18px; width: auto; justify-self: center; opacity: .9; margin-top: 2px; }
 @media (max-width: 760px) { .alt-bilgi img.alt-odeme { height: 16px; } }
+
+/* ---- tek ekrana sığan paneller ---- */
+/* figürler: 15 figür kaydırmasız (5 sütun), sürükle-bırak */
+.figur-izgara { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: none; overflow: visible; gap: 5px; }
+.figur-kart { padding: 3px 2px 5px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.figur-kart img { width: 82%; pointer-events: none; }
+.figur-kart span { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.figur-hayalet { position: fixed; z-index: 80; width: 74px; height: 74px; object-fit: contain; transform: translate(-50%, -60%) scale(1.05); pointer-events: none; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
+.ust-yuva.hedef { border-color: var(--altin) !important; background: rgba(217,180,122,.28) !important; transform: translate(-50%, -50%) scale(1.15); }
+#b-figur .aciklama { margin-bottom: 12px; }
+#b-figur .sayac { margin-bottom: 10px; }
+#b-figur .koleksiyon-etiket { margin-bottom: 8px; }
+#b-figur .mum-renkleri button { width: 34px; height: 34px; }
+/* koku: iki sütunlu kısa kartlar + seçilenin minik hikâyesi */
+.kokular { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.koku-kart { padding: 8px 10px 9px 12px; position: relative; overflow: hidden; }
+.koku-kart::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--koku); opacity: .85; }
+.koku-kart b { font-size: 16px; line-height: 1.2; }
+.koku-kart small { font-size: 10px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.koku-detay { margin: 12px 0 14px; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; padding: 12px 14px; border: 1px solid rgba(217,180,122,.35); border-radius: 6px; background: rgba(217,180,122,.07); animation: kokuAc .45s ease; }
+.koku-detay i { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 55%), var(--koku); box-shadow: 0 0 22px var(--koku); }
+.koku-detay b { font-family: var(--serif); font-size: 18px; font-weight: 500; }
+.koku-detay p { font-family: var(--serif); font-style: italic; font-size: 14px; line-height: 1.45; color: var(--krem); margin: 3px 0 4px; }
+.koku-detay small { font-size: 11px; color: var(--altin); line-height: 1.4; }
+.koku-ipucu { font-size: 12px; color: var(--soluk); margin: 12px 0 14px; font-style: italic; }
+@keyframes kokuAc { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* not: kart, isimler ve not tek ekranda */
+#b-not .aciklama { margin-bottom: 10px; }
+#b-not .kartlar { gap: 6px; }
+#b-not .kart-secim { padding: 6px 4px 7px; gap: 5px; }
+#b-not .kart-secim .kagit { width: 78%; }
+#b-not .kart-aciklama { margin: 6px 0 8px; font-size: 12px; }
+#b-not textarea { min-height: 0; height: 96px; resize: none; }
+@media (max-width: 760px) {
+  .figur-izgara { gap: 4px; }
+  .figur-kart img { width: 74%; }
+  .figur-kart span { font-size: 8.5px; }
+  #b-figur .aciklama { display: none; }
+  .kokular { gap: 5px; }
+  .koku-kart { padding: 7px 8px 7px 10px; }
+  .koku-kart b { font-size: 13.5px; }
+  .koku-kart small { font-size: 9.5px; }
+  .koku-detay { margin: 8px 0 10px; padding: 9px 10px; grid-template-columns: 26px 1fr; gap: 9px; }
+  .koku-detay i { width: 26px; height: 26px; }
+  .koku-detay p { font-size: 12.5px; }
+  .koku-detay small { display: none; }
+  #b-koku .aciklama { display: none; }
+  #b-not textarea { height: 72px; }
+}
+#b-koku .aciklama { margin-bottom: 12px; }
+.koku-detay { margin: 10px 0 12px; padding: 10px 12px; }
+.koku-detay small { display: none; }
+/* telefonda her adım tek ekranda: panel biraz daha yüksek, içerik sıkı */
+@media (max-width: 760px) {
+  #b-koku .panel, #b-not .panel, #b-sepet .panel { max-height: 66svh; }
+  #b-figur .panel { max-height: 56svh; }
+  .yan h2 { font-size: 24px; margin-bottom: 6px; }
+  .yan .adim-no { margin-bottom: 4px; }
+  #b-figur .koleksiyon-etiket { display: none; }
+  #b-figur .sayac { margin-bottom: 6px; }
+  #b-figur .mum-renkleri button { width: 28px; height: 28px; }
+  #b-figur .etiket { margin: 8px 0 4px; }
+  #b-figur .satir { margin-top: 8px; }
+  #b-not .etiket { margin: 8px 0 4px; }
+  #b-not .kart-secim b { min-height: 0; -webkit-line-clamp: 2; }
+  #b-not .kart-aciklama { display: none; }
+  #b-not .iki input { padding: 9px 10px; }
+  .koku-detay p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+@media (max-width: 760px) {
+  #b-sepet .kutlama-baslik h2 { font-size: 22px; }
+  #b-sepet .kutlama-baslik p { font-size: 12px; }
+  #b-sepet .ozet.kisa { padding: 12px 14px; gap: 8px; }
+  #b-sepet .story { font-size: 24px; }
+  #b-sepet .hikaye-metni { font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 6px; }
+  #b-sepet .cipler { gap: 5px; }
+  #b-sepet .cipler li { padding: 5px 8px; }
+  #b-sepet .cipler li small { font-size: 8.5px; }
+  #b-sepet .cipler li b, #b-sepet .cipler li span { font-size: 12px; }
+  .koku-kart small { -webkit-line-clamp: 1; }
+}
+@media (max-width: 760px) {
+  #b-sepet { gap: 6px; }
+  .paket { width: 62%; align-self: center; }
+}

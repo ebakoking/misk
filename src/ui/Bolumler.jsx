@@ -118,6 +118,49 @@ function KaseBolumu() {
   )
 }
 
+// figür kartı: dokununca sıradaki yuvaya oturur; basılı tutup kasedeki bir yuvaya sürükleyince oraya oturur
+function FigurKarti({ id }) {
+  const surukle = useRef(null)
+  const [hayalet, setHayalet] = useState(null)
+  const yuvaAltinda = (x, y) => document.elementFromPoint(x, y)?.closest?.('.ust-yuva')
+  const isaretle = (el) => {
+    document.querySelectorAll('.ust-yuva.hedef').forEach((e) => e !== el && e.classList.remove('hedef'))
+    el?.classList.add('hedef')
+  }
+  const bas = (e) => {
+    if (e.button !== undefined && e.button !== 0) return
+    surukle.current = { x: e.clientX, y: e.clientY, aktif: false }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  const kay = (e) => {
+    const d = surukle.current
+    if (!d) return
+    if (!d.aktif && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) d.aktif = true
+    if (d.aktif) { setHayalet({ x: e.clientX, y: e.clientY }); isaretle(yuvaAltinda(e.clientX, e.clientY)) }
+  }
+  const birak = (e) => {
+    const d = surukle.current
+    surukle.current = null
+    setHayalet(null); isaretle(null)
+    if (!d) return
+    if (!d.aktif) { yuvayaYerlestir(id); return }
+    const y = yuvaAltinda(e.clientX, e.clientY)
+    if (y) yuvayaYerlestir(id, Number(y.dataset.yuva))
+  }
+  return (
+    <>
+      <button className="figur-kart" onPointerDown={bas} onPointerMove={kay} onPointerUp={birak}
+        onPointerCancel={() => { surukle.current = null; setHayalet(null); isaretle(null) }}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); yuvayaYerlestir(id) } }}
+        title="Dokun ya da kasedeki bir yuvaya sürükle">
+        <img src={yol(`/figurler/${id}.png`)} alt="" loading="lazy" draggable={false} />
+        <span>{FIGUR_ADLARI[id]}</span>
+      </button>
+      {hayalet && <img className="figur-hayalet" src={yol(`/figurler/${id}.png`)} alt="" style={{ left: hayalet.x, top: hayalet.y }} />}
+    </>
+  )
+}
+
 function FigurBolumu() {
   const s = useStudio()
   const k = KONSEPTLER[s.konsept]
@@ -134,7 +177,7 @@ function FigurBolumu() {
         <h2>Figürlerini diz</h2>
         <p className="aciklama">
           {dolu ? 'Kasen tamam. Bir figüre dokunup rengini değiştirebilir, başka yuvaya taşıyabilirsin.'
-            : 'Beş figür seç; her biri atölyemizin belirlediği yuvaya kendiliğinden oturur. Her figür yaklaşık 3 cm.'}
+            : 'Figüre dokun, sıradaki yuvaya otursun; ya da kasedeki istediğin yuvaya sürükle. Her figür yaklaşık 3 cm.'}
         </p>
         <div className="sayac">
           {Array.from({ length: s.kaseAdet }).map((_, i) => <i key={i} className={i < s.figurler.length ? 'dolu' : ''} />)}
@@ -143,10 +186,7 @@ function FigurBolumu() {
         <p className="koleksiyon-etiket">{k.en} koleksiyonunun figürleri</p>
         <div className="figur-izgara">
           {liste.map((f) => (
-            <button key={f} className="figur-kart" disabled={dolu} onClick={() => yuvayaYerlestir(f)}>
-              <img src={yol(`/figurler/${f}.png`)} alt="" loading="lazy" />
-              <span>{FIGUR_ADLARI[f]}</span>
-            </button>
+            <FigurKarti key={f} id={f} />
           ))}
         </div>
         <label className="etiket">{secili ? `${FIGUR_ADLARI[secili.id]} rengi` : 'Figür rengi'}</label>
@@ -181,13 +221,25 @@ function KokuBolumu() {
         <p className="aciklama">Her kokunun bir hikâyesi var. Mum yandıkça odaya bu hikâye yayılır.</p>
         <div className="kokular">
           {KOKULAR.map((k) => (
-            <button key={k.id} className={`koku-kart ${koku === k.id ? 'secili' : ''}`} onClick={() => setKoku(k.id)}>
+            <button key={k.id} className={`koku-kart ${koku === k.id ? 'secili' : ''}`} style={{ '--koku': k.renk }} onClick={() => setKoku(k.id)}>
               <b>{k.ad}</b>
               <small>{k.notalar}</small>
-              {koku === k.id && <span className="koku-hikaye">{k.hikaye}</span>}
             </button>
           ))}
         </div>
+        {(() => {
+          const d = KOKULAR.find((k) => k.id === koku)
+          return d ? (
+            <div className="koku-detay" style={{ '--koku': d.renk }} key={d.id}>
+              <i aria-hidden />
+              <div>
+                <b>{d.ad}</b>
+                <p>{d.hikaye}</p>
+                <small>{d.aciklama}</small>
+              </div>
+            </div>
+          ) : <p className="koku-ipucu">Bir kokuya dokun; hikâyesi burada açılsın.</p>
+        })()}
         <button className="dugme birincil tam" onClick={() => git('not')}>Nota geç ↓</button>
       </div>
     </Bolum>

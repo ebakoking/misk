@@ -37,7 +37,7 @@ const yuzde = (s, t) => ({ left: `${TAHTA.mx + s * TAHTA.rx}%`, top: `${TAHTA.my
 // tahtada görünen ölçüyle (genişliğin yüzdesi) uzaklık: fitil ve figürler birbirine görsel olarak da değmesin
 const ORAN_HW = 716 / 1400
 // figür boyu tahta genişliğinin yüzdesi: telefonda daha büyük (parmakla rahat tutulsun, net görünsün)
-const figurBoyu = () => (typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 17 : 13)
+const figurBoyu = () => (typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 14 : 13)
 const yuzdeUzaklik = (a1, b1, a2, b2) => Math.hypot((a1 - a2) * TAHTA.rx, (b1 - b2) * TAHTA.ry * ORAN_HW)
 function tahtadaUygun(liste, a, b, haric) {
   const boy = figurBoyu()
@@ -91,7 +91,7 @@ const YUVA_FOTO = YUVALAR_ELIPS.map(([u, v]) => {
   return [m.cx + (lu * c - lv * sn) / EN, m.cy + lu * sn + lv * c]
 })
 // üstten görünümde yuvanın yeri (o fotoğrafın kendi oranına göre; fitil çizgisi ortada)
-export const YUVALAR = YUVALAR_ELIPS.map(([u, v]) => [u * 1.08, (v - 0.2) * 0.95])
+export const YUVALAR = YUVALAR_ELIPS.map(([u, v]) => [u * 0.95, (v - 0.18) * 0.95])
 const yuvaKonumu = (i) => YUVA_FOTO[i]
 // her figürün oturduğu yuva: yerleşirken saklanır; eski kayıtlarda fotoğraftaki en yakın yuva
 export function yuvaBul(f) {
@@ -101,12 +101,17 @@ export function yuvaBul(f) {
   return d < 0.08 ? en : -1
 }
 const doluYuvalar = (liste, haric) => new Set(liste.filter((f) => f.uid !== haric).map(yuvaBul).filter((i) => i >= 0))
-// figür kartına basınca: ilk boş yuvaya otomatik oturur (seçilen renkte)
-export function yuvayaYerlestir(id) {
+// figür kartına basınca ilk boş yuvaya, sürükleyip bırakınca bırakılan yuvaya oturur (seçilen renkte).
+// Dolu bir yuvaya bırakılırsa o yuvadaki figür yenisiyle değişir.
+export function yuvayaYerlestir(id, hedef = null) {
   const st = useStudio.getState()
+  if (hedef != null) {
+    const eski = st.figurler.find((f) => yuvaBul(f) === hedef)
+    if (eski) { useStudio.setState((x) => ({ figurler: x.figurler.map((f) => (f.uid === eski.uid ? { ...f, id, renk: x.eldeRenk } : f)), secili: null })); return }
+  }
   if (st.figurler.length >= st.kaseAdet) return
   const dolu = doluYuvalar(st.figurler)
-  const i = YUVALAR.findIndex((_, k) => !dolu.has(k))
+  const i = hedef != null && !dolu.has(hedef) ? hedef : YUVALAR.findIndex((_, k) => !dolu.has(k))
   if (i < 0) return
   const [px, py] = yuvaKonumu(i)
   useStudio.setState({ elde: id })
@@ -138,7 +143,7 @@ export default function UstGorunum() {
         {YUVALAR.map(([ys, yt], i) => {
           const f = s.figurler.find((x) => yuvaBul(x) === i)
           return (
-            <div key={i} className={`ust-yuva ${f ? 'dolu' : ''} ${f && s.secili === f.uid ? 'secili' : ''}`} style={{ ...yuzde(ys, yt), width: `${boy}%` }}
+            <div key={i} data-yuva={i} className={`ust-yuva ${f ? 'dolu' : ''} ${f && s.secili === f.uid ? 'secili' : ''}`} style={{ ...yuzde(ys, yt), width: `${boy}%` }}
               onPointerDown={(e) => { e.stopPropagation(); yuvaya(i) }} role="button" tabIndex={0}
               aria-label={f ? `${i + 1}. yuva: ${FIGUR_ADLARI[f.id]}` : `${i + 1}. yuva boş`}>
               {f ? <BoyaliFigur id={f.id} renk={f.renk} /> : <span>{i + 1}</span>}
